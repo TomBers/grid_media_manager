@@ -569,6 +569,38 @@ function drawStoryText(context, text, x, top, width, maxHeight, color, options) 
   return top + layout.lines.length * layout.lineHeight
 }
 
+function drawStoryBackground(context, height) {
+  const gradient = context.createLinearGradient(0, 0, WIDTH, height)
+  STORY_PALETTE.background.forEach((color, index) => gradient.addColorStop(index, color))
+  context.fillStyle = gradient
+  context.fillRect(0, 0, WIDTH, height)
+}
+
+function drawParticipationCard(canvas, slide, video) {
+  const height = video ? VIDEO_HEIGHT : IMAGE_HEIGHT
+  canvas.width = WIDTH
+  canvas.height = height
+  const context = canvas.getContext("2d")
+  const {accent, text} = STORY_PALETTE
+  const x = 104
+  const width = 784
+  const top = video ? 700 : 474
+
+  drawStoryBackground(context, height)
+  context.fillStyle = accent
+  context.fillRect(x, video ? 239 : 139, 22, 22)
+  context.fillStyle = text
+  context.font = `800 40px ${UI_FONT}`
+  context.fillText("RationalGrid", x + 42, video ? 264 : 164)
+
+  const titleBottom = drawStoryText(context, slide.title, x, top, width, 460, text, {
+    sizes: [116, 104, 94, 84, 74, 64, 54, 44, 34], weight: 800, lineRatio: 1.08
+  })
+  drawStoryText(context, slide.body, x, titleBottom + 38, width, 170, accent, {
+    sizes: [52, 46, 40, 34, 28], weight: 650, lineRatio: 1.18
+  })
+}
+
 function drawStoryVideo(canvas, slide, position, count, coverImage) {
   canvas.width = WIDTH
   canvas.height = VIDEO_HEIGHT
@@ -592,11 +624,7 @@ function drawStoryVideo(canvas, slide, position, count, coverImage) {
     context.fillStyle = scrim
     context.fillRect(0, 0, WIDTH, VIDEO_HEIGHT)
   } else {
-    const gradient = context.createLinearGradient(0, 0, WIDTH, VIDEO_HEIGHT)
-    gradient.addColorStop(0, palette.background[0])
-    gradient.addColorStop(1, palette.background[1])
-    context.fillStyle = gradient
-    context.fillRect(0, 0, WIDTH, VIDEO_HEIGHT)
+    drawStoryBackground(context, VIDEO_HEIGHT)
   }
 
   const label = 104
@@ -815,7 +843,10 @@ export const CanvasSlideRenderer = {
       const editorialVideo = this.root.dataset.editorialVideo === "true"
       const selectedIndexes = JSON.parse(this.root.dataset.selectedIndexes || "[]")
       await loadCanvasFont()
-      const ctaImage = editorialVideo ? null : await loadImage(
+      const legacyCta = slides.some(slide =>
+        (slide.kind === "cta" || slide.label === "Learn more") && slide.design !== "participation"
+      )
+      const ctaImage = editorialVideo || !legacyCta ? null : await loadImage(
         this.root.dataset.ctaImageSrc || (video
           ? "/images/rationalgrid-cta-story-participate.png"
           : "/images/rationalgrid-cta-carousel.png")
@@ -830,7 +861,9 @@ export const CanvasSlideRenderer = {
         const slide = slides[index - 1]
         const canvas = target
         if (!slide || !canvas) return
-        if (editorialVideo) {
+        if (slide.kind === "cta" && slide.design === "participation") {
+          drawParticipationCard(canvas, slide, video)
+        } else if (editorialVideo) {
           const position = selectedIndexes.indexOf(index) + 1
           drawStoryVideo(canvas, slide, position, selectedIndexes.length, coverImage)
         } else {

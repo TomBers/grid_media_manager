@@ -2,6 +2,8 @@
 
 A Phoenix LiveView workflow for turning RationalGrid source text into editable social media packages.
 
+Use the [RationalGrid posting guidance](docs/posting-guidance.md) to plan, write, and review posts. The [publishing runbook](FUTURE_SESSION_GUIDANCE.md) covers production and recovery.
+
 ## Product flow
 
 1. Find or import a RationalGrid grid.
@@ -13,7 +15,7 @@ A Phoenix LiveView workflow for turning RationalGrid source text into editable s
 
 The browser canvas is the only visual renderer. Phoenix plans and persists editable text, style choices, and slide order; it does not contain an SVG or server-side card renderer. For short-form video, FFmpeg packages the exact saved PNG frames into an MP4 without recreating their layout.
 
-Generated videos include `priv/static/sounds/rationalgrid_theme.mp4` as an AAC soundtrack at 65% volume, looping to the selected frame duration with a short fade-in and a 1.5-second fade-out. The soundtrack content is part of the export cache key, so replacing the theme regenerates exports. A missing or unreadable theme stops export rather than silently producing a mute video. Editorial planning prefers a relevant photographic front cover, with text-only covers reserved for cases where an image would be misleading or generic.
+Generated videos include `priv/static/sounds/rationalgrid_theme.mp4` as an AAC soundtrack at 65% volume, looping to the selected frame duration with a short fade-in and a 1.5-second fade-out. The soundtrack content is part of the export cache key, so replacing the theme regenerates exports. A missing or unreadable theme stops export rather than silently producing a mute video.
 
 ## Development
 
@@ -81,11 +83,9 @@ Buffer needs durable public HTTPS media, so production scheduling normally also 
 
 New captions tag RationalGrid links with `utm_source`, `utm_medium=social`, `utm_campaign=grid-ID` and `utm_content=asset-ID-angle`, preserving deep-link parameters and fragments. Measuring website visits or conversions still requires analytics on RationalGrid. Shorts descriptions explicitly identify their reference URL as non-clickable.
 
-Autopilot refreshes metrics when the last successful matched-post sync is over six hours old, then includes channel-specific examples with clicks, saves, shares or comments in topic selection. These are weak editorial signals; small samples do not establish a winning topic or time.
+Autopilot refreshes metrics when the last successful matched-post sync is over six hours old, then includes channel-specific examples with clicks, saves, shares or comments in topic selection.
 
-New planned videos carry three concise `video_script` beats. Publishing checks the selected sequence for 4–6 frames, at most 25 visible words per non-CTA frame, and at most 45 seconds. Text reading time is preserved; a concise opening has a three-second minimum. Dense manually selected source excerpts remain editable and receive a pacing warning rather than being silently truncated. The original source is unchanged.
-
-`Automation.queue_fill_plan/2` previews available slots; `Automation.fill_queues/2` submits them. It respects the ten-post limit per channel, existing queue dates, explicit draft approval or current Editor approval, media readiness, copy limits and pacing. Re-running skips drafts already scheduled or published. Each channel gets one post per UTC day, including weekends. Existing posts reserve their dates. A plan can set `selection_details["audience_market"]` to `"uk"` or `"us"` to use that market’s local time. Unlabelled plans use the earliest available window. Queue filling starts no earlier than the next UTC day, avoiding additions to posts already sent today (which the queue snapshot does not include). Daytime slots follow the current UK and US daylight-saving rules (2007 onwards), including their different transition weeks. The rules are explicit in `Social.PostingSchedule`; review them if legislation changes, or adopt an IANA database when adding other regions.
+`Automation.queue_fill_plan/2` previews available slots and `Automation.fill_queues/2` submits them. Both use the [scheduling rules in the posting guide](docs/posting-guidance.md#review-and-schedule). A queue fill requires explicit draft approval or current Editor approval. Re-running skips drafts already scheduled or published. A plan can set `selection_details["audience_market"]` to `"uk"` or `"us"` to use that market’s local time. Unlabelled plans use the earliest available window. Queue filling starts no earlier than the next UTC day because the queue snapshot excludes posts sent today. `Social.PostingSchedule` implements the UK and US daylight-saving rules, including their different transition weeks.
 
 ## Performance-informed explorations
 

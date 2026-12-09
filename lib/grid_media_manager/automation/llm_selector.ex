@@ -289,10 +289,11 @@ defmodule GridMediaManager.Automation.LLMSelector do
     Source grid: #{campaign.title}
 
     Return selected keys in narrative order. Do not add facts or select keys that are not supplied.
-    Write a hook of at most 12 words that poses the specific tension immediately.
+    Write a hook of at most 12 words that gives the audience a concrete way into the idea.
     Write video_script as exactly three complete, connected beats of at most 22 words EACH:
-    explain the idea, show its tension or limitation, then give a useful takeaway or specific question.
-    Paraphrase only the supplied selected moments. Never invent quotations, evidence or attribution.
+    show a familiar scene, explain the idea it demonstrates, then ask a specific question about
+    that same scene. A clearly hypothetical example may illustrate the selected moments.
+    Never invent quotations, evidence, real events or attribution.
     These beats are displayed in sequence after the hook; they must make sense without the grid.
     Keep essential qualifications, use plain language, and avoid repeating the hook.
 

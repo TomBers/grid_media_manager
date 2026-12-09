@@ -9,17 +9,21 @@ defmodule GridMediaManager.Promotion.ArtifactStore do
 
   alias GridMediaManager.Campaigns.MediaAsset
   alias GridMediaManager.Promotion.CarouselVideo
+  alias GridMediaManager.Promotion.StoryPackage
 
   @png_signature <<137, 80, 78, 71, 13, 10, 26, 10>>
   @renderer_version 18
   @editorial_video_renderer_version 20
+  @participation_renderer_version 21
 
   def renderer_version, do: @renderer_version
 
   def renderer_version(asset) do
-    if CarouselVideo.editorial?(asset),
-      do: @editorial_video_renderer_version,
-      else: @renderer_version
+    cond do
+      StoryPackage.participation_signoff?(asset) -> @participation_renderer_version
+      CarouselVideo.editorial?(asset) -> @editorial_video_renderer_version
+      true -> @renderer_version
+    end
   end
 
   def current_renderer_version?(asset, version),

@@ -409,7 +409,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLiveTest do
     assert asset.text =~ "Perfect comfort can become a cage."
     assert asset.text =~ "Long answer"
     assert Enum.map(asset.metadata["slides"], & &1["kind"]) == ["cover", "node_text", "cta"]
-    assert List.last(asset.metadata["slides"])["title"] == "Challenge this idea."
+    assert List.last(asset.metadata["slides"])["title"] == "Question it. Edit the grid."
 
     assert Enum.map(asset.metadata["sources"], & &1["type"]) == [
              "question",
@@ -421,7 +421,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLiveTest do
 
     assert has_element?(
              view,
-             "#curated-carousel-slides-#{asset.id}[data-cta-image-src='/images/rationalgrid-cta-carousel.png']"
+             "#curated-carousel-slides-#{asset.id}:not([data-cta-image-src])"
            )
   end
 
@@ -450,7 +450,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLiveTest do
     assert video.metadata["slide_count"] >= 4
     refute Enum.any?(assets, &(&1.kind == "curated_carousel"))
 
-    assert List.last(video.metadata["slides"])["title"] == "Explore the full discussion"
+    assert List.last(video.metadata["slides"])["title"] == "Question it. Edit the grid."
 
     assert has_element?(
              view,
@@ -459,7 +459,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLiveTest do
 
     assert has_element?(
              view,
-             ~s(#curated-carousel-slide-#{video.id}-#{video.metadata["slide_count"]}[aria-label$="Explore the full discussion"])
+             ~s(#curated-carousel-slide-#{video.id}-#{video.metadata["slide_count"]}[aria-label$="Question it. Edit the grid."])
            )
   end
 

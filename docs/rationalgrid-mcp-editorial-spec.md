@@ -1,9 +1,8 @@
 # RationalGrid MCP: adaptive research and engaging publishing
 
-Status: proposed implementation specification. Updated 16 November 2026.
-
-Audience: RationalGrid and Publishing Studio maintainers. This document proposes work;
-it does not enable publication commands or change running campaigns.
+This is the 16 November 2026 design proposal for RationalGrid and Publishing Studio
+maintainers. The baseline below reflects that date. Use the
+[RationalGrid posting guidance](posting-guidance.md) for current editorial and publishing rules.
 
 ## 1. Intended result
 
@@ -251,9 +250,8 @@ Where retrieval is supported, use the source service's access restrictions and n
 controls. If the text cannot be inspected, mark the limitation and avoid direct quotation.
 Do not infer reproduction rights from the presence of a URL.
 
-Direct quotations must match a retrievable or supplied passage and the stated edition.
-Paraphrase, hypothetical example and textual scene must be explicitly distinguishable.
-An uncited generated sentence must never become a quote card attributed to the author.
+Carry passage and edition references, authorship, and example type through export so the Studio
+can apply the [source and attribution rules](posting-guidance.md#show-the-scene-explain-the-idea-ask-one-question).
 
 ### 6.2 Claim-level editorial checks
 
@@ -311,23 +309,17 @@ Expose graph changes since a known revision later, so only dependent material is
 
 ### 8.1 Select an editorial lens before choosing a template
 
-Generate a small set of grounded angle candidates, each with a concrete payoff and source
-references, then choose one. Examples include a character's decision, an overlooked
-qualification, a contradiction within a text, a surprising consequence, a comparison of
-readings, or a common misconception. Reject near-duplicates of recent posts by meaning,
-not just title. Keep the chosen angle and its reason for later evaluation.
+Generate a small set of angle candidates with source references and a concrete payoff. Compare
+candidates semantically against recent posts, then persist the selected angle and the reason for it.
+Use the [story guidance](posting-guidance.md#show-the-scene-explain-the-idea-ask-one-question)
+to judge how well a candidate can support a post.
 
 Across a ten-story week, flag excessive reuse of an author, lens, opening phrase or
 question shape. Use a configurable soft limit such as at most three stories with the same
 primary lens. Treat it as a review signal, not a reason to invent a weak alternative.
 
-Do not force every hook to be a question. A specific observation or scene can be a stronger
-opening. Every post must deliver the promised insight before asking for engagement.
-Avoid generic closing questions, unsupported provocations and repeated calls to debate.
-Occasional prediction prompts or choices can invite participation, provided the post
-also explains what the reader should learn and does not pretend a disputed reading has
-one mechanically correct answer. Follow successful discussions with a deeper connected
-grid or post, rather than repeatedly starting unrelated topics.
+Use the relationship between source grids to propose follow-ups when an existing discussion
+raises a question worth developing.
 
 ### 8.2 Vary the explanation and medium together
 
@@ -336,33 +328,25 @@ misconception → correction; two readings with an unresolved difference; conseq
 chain; argument map; short contextual explanation. These are options, not mandatory
 research sequences or equal quotas.
 
-Replace the exact-three-beat schema with a duration- and word-budgeted script. For an
-initial release, permit two to five content beats while retaining the current 45-second
-production ceiling and readable per-frame limits. The selected format should determine
-frame count; opening, closing and repetitions count towards pacing too.
+Test a duration- and word-budgeted schema that could support two to five content beats.
+Include the opening, closing and repetitions in the pacing budget. The
+[posting guide records the current short-form rules](posting-guidance.md#adapt-the-package-to-each-channel).
 
-Use actual platform affordances. LinkedIn and Facebook need substantive, distinct text;
-short video needs a visual progression and understandable first seconds; X needs one
-clear idea; Instagram may benefit from a diagram or scene-led carousel instead of reusing
-the same video every time. Test variations rather than assuming one universally wins.
+Test destination-specific variations such as a diagram or scene-led Instagram carousel.
+Measure their results separately from the standard weekly package.
 
-Visual briefs should name concrete subjects, explain their relationship to the argument,
-and distinguish documentary from illustrative assets. Verify identification before using
-a stock portrait as a named thinker. Where identification is unavailable, use a relevant
-book, setting, diagram or typographic treatment. Retain asset attribution and licences.
+Store the visual brief’s relationship to the argument and whether each asset is documentary
+or illustrative. Retain asset attribution and licences so reviewers can verify the selection.
 
 ### 8.3 Enforce publishable output at the final boundary
 
 Keep planning labels, experiment tags, production instructions and alternative hooks in
-metadata, outside publishable fields. Never silently truncate a caption to meet a schema
-or platform limit. Request a rewrite of the affected field or story, then check it again.
+metadata. Validate the final caption after links are appended. On a failed limit check,
+request a rewrite of the affected field and validate it again.
 
-Validate actual final captions after links are appended, not just model fields. Flag
-unfinished sentences, leaked scaffolding, repetitive openings, unsupported quotations,
-missing subject names and over-dense slides. Mechanical checks may block delivery;
-editorial heuristics should produce focused issues rather than claim perfect detection.
-Allow one bounded automatic correction before review. Cache source work and unaffected
-copy, and never regenerate all ten stories to repair one field.
+Run the [publishing checks](posting-guidance.md#review-and-schedule) on final outputs.
+Use mechanical failures to block delivery and return focused issues for editorial review.
+Allow one bounded automatic correction and cache source work and unaffected copy.
 
 ## 9. Operations that survive a weekly run
 
@@ -443,13 +427,11 @@ abstract framing. Keep experiment labels out of public copy.
 
 Capture outcomes at comparable post ages, initially 24 hours, 72 hours and seven days.
 Store metric definitions, exposure denominators, missing values and measurement freshness.
-Compare within a platform and format. Use saves, thoughtful comments, clicks, retention
-and video completion where available, not views alone. Missing metrics are not zero.
+Record saves, thoughtful comments, clicks, retention and video completion where available.
+Represent missing values separately from observed zeroes.
 
-Separate topic, hook, format and timing experiments where feasible. Rotate matched
-stories between time windows rather than declare an optimal time from cumulative counts.
-Report small samples and confounding. Reserve a small editorial exploration allocation
-so past exposure does not make the content progressively narrower.
+Separate topic, hook, format and timing experiments where feasible and rotate matched
+stories between time windows. Report confounding alongside sample size.
 
 RationalGrid may store opaque evidence IDs and a short supplied rationale in run context.
 Sending raw audience or account data is unnecessary for the first release. A future

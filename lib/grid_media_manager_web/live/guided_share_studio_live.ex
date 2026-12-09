@@ -9,6 +9,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLive do
   alias GridMediaManager.Promotion.ArtifactStore
   alias GridMediaManager.Promotion.CarouselVideo
   alias GridMediaManager.Promotion.ShareCard
+  alias GridMediaManager.Promotion.StoryPackage
   alias GridMediaManager.Social.Buffer
   alias GridMediaManager.Social.Platforms
   alias GridMediaManager.Social.Templates
@@ -2111,6 +2112,7 @@ defmodule GridMediaManagerWeb.GuidedShareStudioLive do
         data-cover-image-url={@cover_image_url}
         data-cta-image-src={
           cond do
+            StoryPackage.participation_signoff?(@asset) -> nil
             CarouselVideo.editorial?(@asset) -> nil
             browser_canvas_video?(@asset) -> ~p"/images/rationalgrid-cta-story-participate.png"
             true -> ~p"/images/rationalgrid-cta-carousel.png"

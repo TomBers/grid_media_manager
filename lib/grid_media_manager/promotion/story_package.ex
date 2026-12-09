@@ -8,9 +8,6 @@ defmodule GridMediaManager.Promotion.StoryPackage do
   carousels and videos render these sequences at their target dimensions.
   """
 
-  @cta_title "Challenge this idea."
-  @cta_body "Go beyond the answer. Test the claim. Follow the evidence. Compare perspectives. Say what you think at rationalgrid.ai."
-
   def build(title, content_slides, opts \\ [])
       when is_binary(title) and is_list(content_slides) and is_list(opts) do
     cover = %{
@@ -33,11 +30,18 @@ defmodule GridMediaManager.Promotion.StoryPackage do
   def cta_slide do
     %{
       "kind" => "cta",
+      "design" => "participation",
       "label" => "RationalGrid",
-      "title" => @cta_title,
-      "body" => @cta_body
+      "title" => "Question it. Edit the grid.",
+      "body" => "rationalgrid.ai"
     }
   end
+
+  def participation_signoff?(%{metadata: %{"slides" => slides}}) when is_list(slides) do
+    Enum.any?(slides, &match?(%{"kind" => "cta", "design" => "participation"}, &1))
+  end
+
+  def participation_signoff?(_asset), do: false
 
   def compact_cover_title(title) when is_binary(title) do
     String.trim(title)

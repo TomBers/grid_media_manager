@@ -11,6 +11,7 @@ defmodule GridMediaManager.Promotion.CarouselVideo do
   alias GridMediaManager.Campaigns.Campaign
   alias GridMediaManager.Campaigns.MediaAsset
   alias GridMediaManager.Promotion.ArtifactStore
+  alias GridMediaManager.Promotion.StoryPackage
   alias GridMediaManager.Social.Platforms
 
   @width 1080
@@ -65,9 +66,7 @@ defmodule GridMediaManager.Promotion.CarouselVideo do
     }
   end
 
-  defp video_slide(%{"kind" => "cta"} = slide) do
-    Map.merge(slide, %{"title" => "Explore the full discussion", "body" => "rationalgrid.ai"})
-  end
+  defp video_slide(%{"kind" => "cta"}), do: StoryPackage.cta_slide()
 
   defp video_slide(slide), do: slide
 
