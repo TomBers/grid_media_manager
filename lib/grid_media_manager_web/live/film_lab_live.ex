@@ -63,6 +63,7 @@ defmodule GridMediaManagerWeb.FilmLabLive do
 
         %{
           id: id,
+          movie: if(id == "waiter", do: "waiter-cedar.mp4", else: id <> ".mp4"),
           letter: letter,
           genre: genre,
           title: title,
@@ -159,18 +160,52 @@ defmodule GridMediaManagerWeb.FilmLabLive do
                 playsinline
                 preload="none"
                 poster={media_url(@live_action, cut.id <> ".jpg")}
-                src={media_url(@live_action, cut.id <> ".mp4")}
+                src={media_url(@live_action, cut.movie)}
                 width="1080"
                 height="1920"
                 class="aspect-[9/16] w-full rounded-xl bg-black ring-1 ring-white/10"
               >
               </video>
+              <div
+                :if={cut.id == "waiter"}
+                id="waiter-voices"
+                phx-hook="NarrationSwitch"
+                phx-update="ignore"
+                class="mt-3"
+              >
+                <div
+                  role="group"
+                  aria-label="AI narrator"
+                  class="flex gap-1 rounded-lg bg-white/10 p-1"
+                >
+                  <button
+                    :for={
+                      {name, file} <- [
+                        {"OpenAI · Cedar", "waiter-cedar.mp4"},
+                        {"Kokoro · George", "waiter.mp4"}
+                      ]
+                    }
+                    type="button"
+                    id={if(file == cut.movie, do: "voice-cedar", else: "voice-george")}
+                    aria-controls="film-waiter"
+                    aria-pressed={to_string(file == cut.movie)}
+                    data-src={media_url(@live_action, file)}
+                    data-file={file}
+                    class="flex-1 rounded-md px-1 py-2 text-xs font-semibold text-stone-200 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white aria-pressed:bg-[#deff60] aria-pressed:text-black"
+                  >
+                    {name}
+                  </button>
+                </div>
+                <p class="mt-2 text-xs text-stone-400">
+                  Switch AI voices at the current playback position.
+                </p>
+              </div>
               <div class="mt-3 flex items-start justify-between gap-2">
                 <h2 class="text-base font-semibold tracking-tight">{cut.title}</h2>
                 <a
                   id={"download-#{cut.id}"}
-                  href={media_url(@live_action, cut.id <> ".mp4")}
-                  download={"rationalgrid-#{cut.id}.mp4"}
+                  href={media_url(@live_action, cut.movie)}
+                  download={"rationalgrid-#{cut.movie}"}
                   aria-label={"Download #{cut.title}"}
                   class="rounded-md p-1 text-stone-400 transition hover:bg-white/10 hover:text-white"
                 >
@@ -233,9 +268,9 @@ defmodule GridMediaManagerWeb.FilmLabLive do
               </summary>
               <p class="mt-3">
                 <span :if={@essays?}>
-                  The waiter’s two inner monologues are imagined for this film.
+                  The waiter’s two inner monologues are imagined for this film. The alternative AI narrators are OpenAI’s Cedar and Kokoro’s George.
                 </span>
-                Borges imagined the library. We invented the diaries, train and witness. The new films use locally synthesised Kokoro narration and original music.
+                Borges imagined the library. We invented the diaries, train and witness. The narrated Borges cuts use Kokoro voices. All the new films feature original music.
               </p>
               <p class="mt-2">
                 <a

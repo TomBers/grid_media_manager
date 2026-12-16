@@ -16,7 +16,10 @@ defmodule GridMediaManagerWeb.FilmController do
 
   plug Plug.Static,
        @media ++
-         [at: "/experiments/essays/media", only: ~w(waiter.mp4 proof.mp4 waiter.jpg proof.jpg)]
+         [
+           at: "/experiments/essays/media",
+           only: ~w(waiter.mp4 waiter-cedar.mp4 proof.mp4 waiter.jpg proof.jpg)
+         ]
 
   def media(conn, _params), do: send_resp(conn, 404, "Film unavailable")
 end

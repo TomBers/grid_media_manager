@@ -7,35 +7,53 @@ import subprocess
 import sys
 import numpy as np
 import soundfile as sf
-from cuts import CUTS, ESSAYS
+from cuts import CUTS, ESSAYS, LOCAL_VOICES
+from narration import RATE, recording
 from voice import WORK, take
 from picture import matte, caption, make_poster
 
 OUT = Path("priv/experiments/films")
 FPS = 30
-RATE = 24000
 
 
 def ff(*args):
     subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", *map(str, args)], check=True)
 
 
-def cues_for(cut):
-    voice, lines = CUTS[cut]
+def cues_for(cut, performance=None):
+    lines = CUTS[cut]
+    if performance:
+        # Edit the picture around one continuous reading. Preserve the natural
+        # pauses and relative levels of the narrator throughout the essay.
+        info = sf.info(performance)
+        starts = ESSAYS[cut].get("shot_starts", [])
+        if info.samplerate != RATE or info.channels != 1:
+            raise ValueError("Expected 24 kHz mono narration")
+        if len(starts) != len(lines) - 1 or starts[0] != 0:
+            raise ValueError("Set shot_starts in seconds for each spoken cue, beginning at zero")
+        edges = [round(t * FPS) for t in starts] + [int(np.ceil(info.duration * FPS))]
+        if any(b <= a for a, b in zip(edges, edges[1:])):
+            raise ValueError("Shot starts must increase and fall within the recording")
     timeline = []
     frame = 0
     for i, (source, offset, text, pause) in enumerate(lines):
         end = i == len(lines) - 1
-        samples = None if end else take(voice, text)
-        length = sf.info(samples).duration if samples else 0
-        count = round((length + pause) * FPS)
+        samples = None
+        if performance and not end:
+            count = edges[i+1] - edges[i]
+            length = count / FPS
+        else:
+            samples = None if end else take(LOCAL_VOICES[cut], text)
+            length = sf.info(samples).duration if samples else 0
+            count = round((length + pause) * FPS)
         parts = text.split("~")
         weights = [max(10, len(part)) for part in parts]
         starts = [length * sum(weights[:j]) / sum(weights) for j in range(len(parts))]
         timeline.append(dict(cut=cut, source=source, offset=offset, end=end, start=frame,
                              samples=samples, count=count, parts=parts, starts=starts))
         frame += count
-    assert frame <= 45 * FPS
+    if frame > 45 * FPS:
+        raise ValueError("Film exceeds 45 seconds including the sign-off")
     return timeline
 
 
@@ -78,33 +96,44 @@ def shot(cue):
     return target
 
 
-def mix(cut, cues):
+def mix(cut, cues, performance=None):
     from score import score
     length = sum(c["count"] for c in cues) * RATE // FPS
     voice = np.zeros(length)
-    for cue in cues[:-1]:
-        x, rate = sf.read(cue["samples"])
-        assert rate == RATE
-        # Match the level of individually directed readings. Soften the edits.
-        x *= .112 / max(.01, np.sqrt(np.mean(x*x)))
-        x[:120] *= np.linspace(0, 1, 120)
-        x[-240:] *= np.linspace(1, 0, 240)
-        start = cue["start"] * RATE // FPS
-        voice[start:start+len(x)] += x
+    if performance:
+        reading, _ = sf.read(performance)
+        voice[:len(reading)] = reading * (.112 / max(.01, np.sqrt(np.mean(reading**2))))
+    else:
+        for cue in cues[:-1]:
+            x, rate = sf.read(cue["samples"])
+            assert rate == RATE
+            # Match the level of individually directed readings. Soften the edits.
+            x *= .112 / max(.01, np.sqrt(np.mean(x*x)))
+            x[:120] *= np.linspace(0, 1, 120)
+            x[-240:] *= np.linspace(1, 0, 240)
+            start = cue["start"] * RATE // FPS
+            voice[start:start+len(x)] += x
     bed = score(cut, cues, length, RATE, FPS)
     dest = WORK / (cut + "-mix.wav")
     sf.write(dest, np.tanh(voice[:, None] + bed), RATE)
     return dest
 
 
-def render(cut):
-    timeline = cues_for(cut)
+def render(cut, local=False):
+    WORK.mkdir(parents=True, exist_ok=True)
+    # Existing Borges masters are the archive. A new essay has no implicit
+    # local fallback. Only the separate recording step can incur a charge.
+    if cut == "waiter" and not local:
+        from cedar import render_comparison
+        return render_comparison()
+    performance = None if local or cut in ("diary", "proof") else recording(cut)
+    timeline = cues_for(cut, performance)
     print(cut, [(round(c["start"]/FPS, 2), c["parts"][0]) for c in timeline], flush=True)
     with ThreadPoolExecutor(2) as pool:
         clips = list(pool.map(shot, timeline))
     manifest = WORK / (cut + ".txt")
     manifest.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
-    audio = mix(cut, timeline)
+    audio = mix(cut, timeline, performance)
     ff("-f", "concat", "-safe", 0, "-i", manifest, "-i", audio, "-c:v", "copy",
        "-af", "loudnorm=I=-16:LRA=8:TP=-1.7", "-ar", 48000, "-c:a", "aac",
        "-b:a", "160k", "-movflags", "+faststart", OUT / f"{cut}.mp4")
@@ -124,5 +153,9 @@ def render(cut):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in sys.argv[1:] or CUTS:
-        render(name)
+    if sys.argv[1:] == ["--local"]:
+        for name in LOCAL_VOICES:
+            render(name, local=True)
+    else:
+        for name in sys.argv[1:] or CUTS:
+            render(name)

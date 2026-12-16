@@ -2,8 +2,8 @@
 from pathlib import Path
 from hashlib import sha256
 import soundfile as sf
-from kokoro_onnx import Kokoro
-from cuts import CUTS
+
+from cuts import CUTS, LOCAL_VOICES
 
 WORK = Path("tmp/film")
 def spoken(caption):
@@ -14,8 +14,10 @@ def take(voice, line):
     return WORK / f"{voice}-{key}.wav"
 
 if __name__ == "__main__":
+    from kokoro_onnx import Kokoro
     synth = Kokoro(str(WORK / "kokoro-v1.0.onnx"), str(WORK / "voices-v1.0.bin"))
-    for cut, (voice, cues) in CUTS.items():
+    for cut, voice in LOCAL_VOICES.items():
+        cues = CUTS[cut]
         for _, _, line, _ in cues[:-1]:
             path = take(voice, line)
             if not path.exists():

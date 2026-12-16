@@ -8,15 +8,25 @@ defmodule GridMediaManagerWeb.FilmLabLiveTest do
     assert has_element?(view, "#original-comparison[href='/experiments/borges']")
     refute has_element?(view, "#film-diary")
     assert has_element?(view, "#source-6816195 a")
+    assert has_element?(view, "#voice-cedar[aria-pressed='true'][data-src$='/waiter-cedar.mp4']")
+    assert has_element?(view, "#voice-george[aria-pressed='false'][data-src$='/waiter.mp4']")
+    assert has_element?(view, "#download-waiter[href$='/waiter-cedar.mp4']")
+
+    assert conn
+           |> put_req_header("range", "bytes=0-31")
+           |> get(~p"/experiments/essays/media/waiter.mp4")
+           |> response(206)
+           |> byte_size() == 32
 
     for {id, node} <- [{"waiter", "2"}, {"proof", "12"}] do
       base = "/experiments/essays/media/#{id}"
-      assert has_element?(view, "#film-#{id}[src='#{base}.mp4'][poster='#{base}.jpg']")
+      movie = if id == "waiter", do: base <> "-cedar.mp4", else: base <> ".mp4"
+      assert has_element?(view, "#film-#{id}[src='#{movie}'][poster='#{base}.jpg']")
       assert has_element?(view, "#grid-#{id}[href$='?node=#{node}']")
       assert has_element?(view, "#caption-#{id} p", "?node=#{node}")
       assert has_element?(view, "#transcript-#{id} p", "Question it. Edit the grid.")
       assert conn |> get(base <> ".jpg") |> response(200) |> byte_size() > 0
-      range = conn |> put_req_header("range", "bytes=0-31") |> get(base <> ".mp4")
+      range = conn |> put_req_header("range", "bytes=0-31") |> get(movie)
       assert byte_size(response(range, 206)) == 32
     end
 

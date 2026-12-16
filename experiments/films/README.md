@@ -1,14 +1,43 @@
 # Philosophy in a minute
 
-[Watch the video essays in Studio](http://localhost:4001/experiments/essays). This series continues the approach of the Borges B cut. Both episodes use monochrome moving footage, bold captions with a lime accent, the same local British narrator and an original score. Choose an opening frame that makes the dilemma personal. Let a change in the images or their meaning do part of the reasoning. Finish with a question the viewer can argue with.
+[Watch the video essays in Studio](http://localhost:4001/experiments/essays). This series continues the approach of the Borges B cut. Both episodes use monochrome moving footage, bold captions with a lime accent, British English narration and an original score. Choose an opening frame that makes the dilemma personal. Let a change in the images or their meaning do part of the reasoning. Finish with a question the viewer can argue with.
 
 **02 · Just a waiter?** The [RationalGrid discussion of Sartre’s waiter](https://rationalgrid.ai/g/in-being-and-nothingness-why-is-sartres-waiter-i-afdd57?node=2) distinguishes the facts of a situation from the possibilities still open to a person. Replay the same action with two invented inner monologues, then ask what the observer can actually know. The words about rent are imagined for this film.
 
 **01 · Truth by accident.** See cut B below. The point of comparison is what makes a true statement good evidence.
 
+## Series voice
+
+Use **Cedar on GPT-Realtime-2.1 mini** for new essays. The reference is the approved Sartre recording. Keep the warmth, low register, natural contemporary British English, quiet curiosity and short pauses. Read the whole script in one take at the original speed, with a gentle change of register for private thoughts. Aim for 37 seconds of narration, with a separate silent sign-off. Keep the AI narration disclosure visible.
+
+The [request builder](narration.py) fixes the model, voice, audio format and shared instructions. The episode’s first and last words come from the script. Use the optional `direction` in [cuts.py](cuts.py) for its own pronunciations and emphases. Model performances can vary, so retain the approved FLAC and its JSON receipt together.
+
+1. Add the new episode to `ESSAYS` and its cues to `CUTS`. Preview the exact request offline with `python3 experiments/films/narration.py EPISODE`.
+2. For a new take, `python3 experiments/films/narration.py EPISODE --record` sends the script and instructions to OpenAI using the project's `OPENAI_API_KEY`. This is the only paid step. It checks the returned transcript, saves the performance and records usage. A matching take is reused. Archive the existing take, receipt and corresponding temporary PCM before deliberately replacing a take.
+3. Set `shot_starts` in the episode’s `ESSAYS` entry to the start times in seconds of each spoken shot, beginning at zero. The continuous performance supplies the pauses. The last sign-off starts when the audio ends. Run `render.py EPISODE` in the environment below. Check the timing, words and mix against the script.
+
+Replaying and rendering never contact OpenAI. A missing or changed recording stops the new essay render. The existing Borges archive keeps its original voices, and the Sartre comparison keeps George available alongside the approved take.
+
 ## Production costs
 
-Both essays used zero paid media API calls. [Pexels search is free](https://help.pexels.com/hc/en-us/articles/47677890260761-Is-the-Pexels-API-free-to-use). The renderer reads local clips, uses Kokoro for speech, synthesises music and effects, and builds the captions, posters and MP4 files with Pillow and FFmpeg. There is no per-render service charge. Editorial work, any assistant subscription or metered coding usage, storage, network and electricity are separate. These are individually scripted review copies. The estimates do not cover the application's automated campaign writing or scheduling.
+Both original Kokoro cuts used zero paid media API calls. [Pexels search is free](https://help.pexels.com/hc/en-us/articles/47677890260761-Is-the-Pexels-API-free-to-use). The renderer reads local clips, uses Kokoro for speech, synthesises music and effects, and builds the captions, posters and MP4 files with Pillow and FFmpeg. There is no per-render service charge. Editorial work, any assistant subscription or metered coding usage, storage, network and electricity are separate. These are individually scripted review copies. The estimates do not cover the application's automated campaign writing or scheduling.
+
+## Comparing the Sartre narrators
+
+In Studio, switch between OpenAI’s Cedar and Kokoro’s George under the Sartre video. The download follows the selected voice. Both files have the same 1,253 video frames and the same score. Both measure −16.1 LUFS integrated. Cedar was directed to read the script verbatim in a quietly amused, conversational British voice and to soften the two imagined thoughts. The final card is silent apart from the score.
+
+One authorised `gpt-realtime-2.1-mini` request produced 32.25 seconds of audio. Its returned transcript matched the spoken script after ignoring punctuation, spaces and case. The [published rates](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini) and the response’s usage counters give the following **estimate** for this take on 16 December 2026.
+
+| Token category | Tokens | USD per million | Estimated USD |
+| --- | ---: | ---: | ---: |
+| Text input | 272 | 0.60 | 0.0001632 |
+| Audio input, uncached | 32 | 10.00 | 0.0003200 |
+| Audio input, cached | 128 | 0.30 | 0.0000384 |
+| Text output, including reasoning | 255 | 2.40 | 0.0006120 |
+| Audio output | 645 | 20.00 | 0.0129000 |
+| **Total** | **1,332** | | **0.0140336** |
+
+Only the spoken script and performance instructions were sent. The service reported audio input tokens even though the request contained only text. Replaying, switching and rebuilding from the saved performance make no further API calls.
 
 ## Borges in three cuts
 
@@ -24,14 +53,15 @@ Watch the openings muted, then play each once with sound. Ask viewers to recount
 
 ## Rebuilding the films
 
-Run from the project root on macOS with FFmpeg including libx264, uv and the system fonts listed in `picture.py`. The optional fetch step uses the project's Req client, checks SHA-256 digests and caches roughly 530 MB in ignored `tmp/film`. It needs no API key. Only source files and model weights are downloaded. Narration and editing run locally.
+Run from the project root on macOS with FFmpeg including libx264, uv and the system fonts listed in `picture.py`. The optional fetch step uses the project's Req client, checks SHA-256 digests and caches roughly 530 MB in ignored `tmp/film`. It needs no API key. Only source files and model weights are downloaded. Kokoro narration and editing run locally. The default Sartre mix uses the saved lossless performance.
 
 ```sh
 mix run --no-start experiments/films/fetch.exs
 uv run --no-project --python 3.12 --with kokoro-onnx==0.6.1 --with soundfile==0.14.0 --with pillow==13.0.0 --with numpy==2.5.5 python experiments/films/voice.py
-uv run --no-project --python 3.12 --with kokoro-onnx==0.6.1 --with soundfile==0.14.0 --with pillow==13.0.0 --with numpy==2.5.5 python experiments/films/render.py
+uv run --no-project --python 3.12 --with kokoro-onnx==0.6.1 --with soundfile==0.14.0 --with pillow==13.0.0 --with numpy==2.5.5 python experiments/films/render.py --local
+uv run --no-project --python 3.12 --with kokoro-onnx==0.6.1 --with soundfile==0.14.0 --with pillow==13.0.0 --with numpy==2.5.5 python experiments/films/render.py waiter
 ```
 
-Edit `cuts.py` to change narration, in-points, caption breaks or pauses. The last cue is the unspoken sign-off. Run both Python commands after script edits. Pass `waiter`, `diary` or `proof` to the render command to replace only that cut, poster and transcript. The score in `score.py` is composed for these specific cuts. Check timing and levels again after editing.
+The `--local` option rebuilds only the original Kokoro comparisons. The Sartre master uses [the approved take’s edit marks](cedar.py) to match the original frames exactly. A different performance needs new marks. The original comparison MP4 is already included, so the last command alone can rebuild the approved mix.
 
-The [Pexels manifest](../../priv/experiments/films/sources.json) credits every clip, including 18972213 for train audio. Cut B uses [Grete Stern’s 1951 portrait](https://commons.wikimedia.org/wiki/File:Jorge_Luis_Borges_1951,_by_Grete_Stern.jpg) as a still. The narrators are Kokoro's bf_emma and bm_george. Neither voice represents Borges. Review media rights and platform disclosure requirements before any public use.
+The [Pexels manifest](../../priv/experiments/films/sources.json) credits every clip, including 18972213 for train audio. Cut B uses [Grete Stern’s 1951 portrait](https://commons.wikimedia.org/wiki/File:Jorge_Luis_Borges_1951,_by_Grete_Stern.jpg) as a still. The local narrators are Kokoro's bf_emma and bm_george. Neither voice represents Borges. Review media rights and platform disclosure requirements before any public use.

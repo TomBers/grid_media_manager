@@ -39,6 +39,8 @@ Ground factual claims and quotations in the source. Distinguish documented event
 
 Use [the Borges and Sartre essays](../experiments/films/README.md) as the reference for new review cuts. Open with a paradox the viewer can picture. Use the footage to test a claim, give the strongest objection space, and end with one question that leads directly into the linked discussion. Label invented dialogue in the accompanying copy. These experiments stay outside the publishing queue. The existing short-form checks still apply to scheduled posts.
 
+Default to **GPT-Realtime-2.1 mini with Cedar** for new video essays. Follow the [saved voice settings](../experiments/films/README.md#series-voice) from the approved Sartre take. Read in natural contemporary British English with a warm low register, quiet curiosity and brief pauses. Keep the closing question open and the sign-off unspoken. Check the words against the script and retain the AI narration disclosure.
+
 ## Review and schedule
 
 - Check the actual rendered media and final caption together, including the link and platform copy limit. After one pass, a viewer should be able to say what happened, what idea it shows, and what question they would take into the grid.

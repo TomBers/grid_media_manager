@@ -62,6 +62,35 @@ Hooks.FilmComparison = {
   }
 }
 
+Hooks.NarrationSwitch = {
+  mounted() {
+    const player = document.getElementById("film-waiter")
+    const download = document.getElementById("download-waiter")
+    this.el.addEventListener("click", event => {
+      const choice = event.target.closest("button[data-src]")
+      if (!choice || choice.getAttribute("aria-pressed") === "true") return
+
+      const position = player.ended ? 0 : player.currentTime
+      const playing = !player.paused && !player.ended
+      const speed = player.playbackRate
+      player.src = choice.dataset.src
+      player.playbackRate = speed
+      // A seek before metadata arrives sets the media's default playback position.
+      if (position > 0) {
+        player.preload = "metadata"
+        player.currentTime = position
+      }
+      if (playing) player.play().catch(() => {}) // Native play stays available if autoplay is blocked.
+
+      download.href = choice.dataset.src
+      download.download = "rationalgrid-" + choice.dataset.file
+      this.el.querySelectorAll("button").forEach(button => {
+        button.setAttribute("aria-pressed", String(button === choice))
+      })
+    })
+  }
+}
+
 Hooks.CopyToClipboard = {
   mounted() {
     this.originalText = this.el.textContent
