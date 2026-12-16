@@ -1,7 +1,37 @@
 """Portrait edits. Each cue names a source, in-point, caption and pause after speech.
 A slash marks a line break. A tilde starts a new caption within a spoken sentence.
 """
+ESSAYS = {
+    "proof": {
+        "work": "BORGES   /   THE LIBRARY OF BABEL",
+        "author": "JORGE LUIS BORGES",
+        "headline": "TRUTH BY/ACCIDENT",
+        "portrait": "borges.jpg",
+    },
+    "waiter": {
+        "work": "SARTRE   /   BEING AND NOTHINGNESS",
+        "author": "SARTRE ON BAD FAITH",
+        "headline": "JUST A/WAITER?",
+        "portrait": (6816195, 7.05),
+    },
+}
+
 CUTS = {
+    "waiter": ("bm_george", [
+        (6816195, 5.5, "He really is/a waiter.~So how can he/be pretending/to be one?", .31),
+        (41568524, .45, "Sartre watches/a café waiter.", .17),
+        (6816202, 12.3, "Every gesture is/just a little~too precise.", .34),
+        (5269588, 1.7, "Now imagine/you could hear~what he’s thinking.", .38),
+        (6816202, 2.1, "“I need this shift.~The rent’s due.”", .62),
+        (6931110, 3.7, "Watch again.", .43),
+        (6816202, 2.1, "“I’m a waiter.~That’s all I could/ever be.”", .57),
+        (32589417, 2.1, "Rent limits/his choices.", .31),
+        (6816195, .24, "But does it/decide who he is?", .43),
+        (6816202, 19.4, "For Sartre,~turning a job into/your entire identity~is a form of/bad faith.", .44),
+        (6816202, 2.1, "But the gestures/were identical.", .34),
+        (6816195, 5.5, "How could Sartre/tell the difference~from the next table?", .65),
+        (41568524, 4.8, "Question it./Edit the grid.", 2.8),
+    ]),
     "diary": ("bf_emma", [
         (7198937, 0.12, "Imagine finding/your diary~on a library shelf.", .23),
         (28452229, 0.6, "Every word/is yours.", .26),

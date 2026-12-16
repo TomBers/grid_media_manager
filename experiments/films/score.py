@@ -25,10 +25,15 @@ def score(cut, cues, length, rate, fps):
     for i, interval in enumerate([1, 1.5, 2, 3, 4.01]):
         wave = 2*np.pi*clock*root*interval + .36*np.sin(clock*(.58+i*.1))
         add(0, (.016/(1+i*.5)) * np.sin(wave) * (.7+.3*np.sin(clock*1.21+i)), .4*(-1)**i)
+    motif = [4, 5.33, 6, 6, 4.75, 3, 4] if cut == "waiter" else [4, 6, 4.75, 3, 6, 5.33]
     for i, cue in enumerate(cues):
         start = cue["start"] / fps
         if i % 2 == 0 or cue["end"]:
-            bell(start+.03, root*[4, 6, 4.75, 3, 6, 5.33][i//2], .034, .25*(-1)**(i//2))
+            bell(start+.03, root * motif[(i // 2) % len(motif)], .034, .25*(-1)**(i//2))
+        if cue["source"] == 6931110:
+            # Ceramic clink as the cup touches the saucer.
+            bell(start + 1.38, 1208, .022, -.3)
+            bell(start + 1.44, 1750, .012, .3)
         if cue["source"] in (28452229, 11384843, 36522768):
             t = np.arange(rate//3) / rate
             noise = np.convolve(rng.normal(size=len(t)), np.ones(12)/12, mode="same")

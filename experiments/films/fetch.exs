@@ -15,7 +15,7 @@ inputs = [
    "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"}
 ]
 
-sources = File.read!("priv/experiments/borges/sources.json") |> Jason.decode!()
+sources = File.read!("priv/experiments/films/sources.json") |> Jason.decode!()
 clips = for {id, asset} <- sources, do: {"#{id}.mp4", asset["file"], asset["sha256"]}
 
 for {name, url, expected} <- inputs ++ clips do

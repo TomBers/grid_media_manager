@@ -1,12 +1,13 @@
 """Compose title treatments over moving shots without changing the Studio canvas."""
 from pathlib import Path
+from cuts import ESSAYS
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 W, H = 1080, 1920
 INK = "#fff9ef"
 FONTS = Path("/System/Library/Fonts")
-PALETTE = {"diary": "#ffd39a", "proof": "#deff60"}
+PALETTE = {"diary": "#ffd39a", **dict.fromkeys(ESSAYS, "#deff60")}
 
 
 @lru_cache(None)
@@ -43,7 +44,7 @@ def matte(cut, end=False):
     draw.rectangle((84, 141, 98, 155), fill=key)
     spaced(draw, 117, 160, "RATIONALGRID", 25, INK, 3)
     if not end:
-        spaced(draw, 85, 210, "BORGES   /   THE LIBRARY OF BABEL", 22, INK, 3)
+        spaced(draw, 85, 210, ESSAYS.get(cut, ESSAYS["proof"])["work"], 22, INK, 3)
     else:
         spaced(draw, 85, 1550, "AI NARRATION", 23, INK, 3)
     return layer
@@ -67,7 +68,7 @@ def caption(cut, text, end=False, poster=False):
     bottom = 1190 if end else 1408 if poster else 1365
     y = bottom - gap * (len(lines) - 1)
     if poster and not serif:
-        spaced(draw, 87, y - size - 6, "JORGE LUIS BORGES", 30, PALETTE[cut])
+        spaced(draw, 87, y - size - 6, ESSAYS[cut]["author"], 30, PALETTE[cut])
     for i, (line, face) in enumerate(zip(lines, faces)):
         colour = PALETTE[cut] if i == len(lines) - 1 else INK
         draw.text((85, y), line, font=font(face, size), anchor="ls", fill=colour,
@@ -81,9 +82,12 @@ def caption(cut, text, end=False, poster=False):
 
 def make_poster(cut, source, out):
     image = ImageOps.fit(Image.open(source).convert("RGB"), (W, H), centering=(.54, .35))
-    if cut == "proof":
+    if cut == "waiter":
+        # The face occupies the top third of the full-length shot.
+        image = image.crop((324, 126, 1017, 1358)).resize((W,H), Image.Resampling.LANCZOS)
+    if cut in ESSAYS:
         image = ImageOps.grayscale(image).convert("RGB")
-    words = "Who wrote/tomorrow?" if cut == "diary" else "TRUTH BY/ACCIDENT"
+    words = "Who wrote/tomorrow?" if cut == "diary" else ESSAYS[cut]["headline"]
     image = Image.alpha_composite(image.convert("RGBA"), matte(cut))
     image = Image.alpha_composite(image, caption(cut, words, poster=True))
     image.convert("RGB").save(out, quality=91)

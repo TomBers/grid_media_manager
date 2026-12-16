@@ -40,11 +40,11 @@ defmodule GridMediaManagerWeb.MediaLibraryLive do
                   Review the exact canvas frames saved for every generated asset, including frames produced by older renderer versions.
                 </p>
                 <.link
-                  id="review-borges-films"
-                  navigate={~p"/experiments/borges"}
+                  id="review-video-essays"
+                  navigate={~p"/experiments/essays"}
                   class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
                 >
-                  <.icon name="hero-film" class="size-4" /> Compare the Borges short films
+                  <.icon name="hero-film" class="size-4" /> Watch the philosophy video essays
                 </.link>
               </div>
 

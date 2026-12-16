@@ -3,6 +3,26 @@ defmodule GridMediaManagerWeb.FilmLabLiveTest do
 
   import Phoenix.LiveViewTest
 
+  test "the essay series pairs each film and caption with its own source", %{conn: conn} do
+    {:ok, view, _} = live(conn, ~p"/experiments/essays")
+    assert has_element?(view, "#original-comparison[href='/experiments/borges']")
+    refute has_element?(view, "#film-diary")
+    assert has_element?(view, "#source-6816195 a")
+
+    for {id, node} <- [{"waiter", "2"}, {"proof", "12"}] do
+      base = "/experiments/essays/media/#{id}"
+      assert has_element?(view, "#film-#{id}[src='#{base}.mp4'][poster='#{base}.jpg']")
+      assert has_element?(view, "#grid-#{id}[href$='?node=#{node}']")
+      assert has_element?(view, "#caption-#{id} p", "?node=#{node}")
+      assert has_element?(view, "#transcript-#{id} p", "Question it. Edit the grid.")
+      assert conn |> get(base <> ".jpg") |> response(200) |> byte_size() > 0
+      range = conn |> put_req_header("range", "bytes=0-31") |> get(base <> ".mp4")
+      assert byte_size(response(range, 206)) == 32
+    end
+
+    assert conn |> get(~p"/experiments/essays/media/diary.mp4") |> response(404)
+  end
+
   test "the two new cuts and original have posters, transcripts and downloadable media", %{
     conn: conn
   } do

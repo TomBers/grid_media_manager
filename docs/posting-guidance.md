@@ -35,6 +35,10 @@ Ground factual claims and quotations in the source. Distinguish documented event
 
 **Sign-off.** Use the shared closing card, “Question it. Edit the grid.” Reinforce it in the caption by inviting readers to question or edit the idea in the linked RationalGrid. The audience should understand they can take part and change the grid themselves. Link to the relevant answer or highlight when available. Give a concrete reason to open it, such as a case to compare or a counterexample to add. If you invented the scene, explain how it connects to the example readers will find. Check the passage signed out and make clear when participation requires signing in.
 
+## Video essay experiments
+
+Use [the Borges and Sartre essays](../experiments/films/README.md) as the reference for new review cuts. Open with a paradox the viewer can picture. Use the footage to test a claim, give the strongest objection space, and end with one question that leads directly into the linked discussion. Label invented dialogue in the accompanying copy. These experiments stay outside the publishing queue. The existing short-form checks still apply to scheduled posts.
+
 ## Review and schedule
 
 - Check the actual rendered media and final caption together, including the link and platform copy limit. After one pass, a viewer should be able to say what happened, what idea it shows, and what question they would take into the grid.

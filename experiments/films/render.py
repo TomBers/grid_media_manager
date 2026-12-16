@@ -1,4 +1,4 @@
-"""Offline experiment. Render both cuts from local sources, never touch the queue."""
+"""Offline experiment. Render selected cuts from local sources, never touch the queue."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from hashlib import sha256
@@ -7,11 +7,11 @@ import subprocess
 import sys
 import numpy as np
 import soundfile as sf
-from cuts import CUTS
+from cuts import CUTS, ESSAYS
 from voice import WORK, take
 from picture import matte, caption, make_poster
 
-OUT = Path("priv/experiments/borges")
+OUT = Path("priv/experiments/films")
 FPS = 30
 RATE = 24000
 
@@ -47,6 +47,7 @@ def shot(cue):
         movie = WORK / "borges.jpg"
     # Include the renderer and art direction in the cache key.
     key = sha256(str((cue, movie.stat().st_mtime_ns)).encode())
+    key.update(str(ESSAYS.get(cut)).encode())
     for path in [Path(__file__), Path(__file__).with_name("picture.py")]:
         key.update(path.read_bytes())
     target = base.with_suffix("." + key.hexdigest()[:12] + ".mp4")
@@ -107,10 +108,13 @@ def render(cut):
     ff("-f", "concat", "-safe", 0, "-i", manifest, "-i", audio, "-c:v", "copy",
        "-af", "loudnorm=I=-16:LRA=8:TP=-1.7", "-ar", 48000, "-c:a", "aac",
        "-b:a", "160k", "-movflags", "+faststart", OUT / f"{cut}.mp4")
-    thumb = WORK / "borges.jpg"
-    if cut == "diary":
-        thumb = WORK / "reader.png"
-        ff("-ss", 2.65, "-i", WORK / "7198937.mp4", "-frames:v", 1, thumb)
+    portrait = ESSAYS[cut]["portrait"] if cut in ESSAYS else (7198937, 2.65)
+    if isinstance(portrait, str):
+        thumb = WORK / portrait
+    else:
+        source, offset = portrait
+        thumb = WORK / f"{cut}-cover.png"
+        ff("-ss", offset, "-i", WORK / f"{source}.mp4", "-frames:v", 1, thumb)
     make_poster(cut, thumb, OUT / f"{cut}.jpg")
     data = {"seconds": round(sum(c["count"] for c in timeline)/FPS, 1),
             "transcript": [" ".join(c["parts"]).replace("/", " ") for c in timeline],
