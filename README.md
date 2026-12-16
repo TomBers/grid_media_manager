@@ -79,7 +79,7 @@ Buffer needs durable public HTTPS media, so production scheduling normally also 
 
 ## Engagement and results
 
-`/results` stores the latest Buffer metrics matched by platform and external post ID to studio drafts. Refresh is read-only at Buffer. An explicit `sent` response reconciles a scheduled draft to published without deleting its media. Refreshes replace cumulative counters; they never add them together. Missing metrics remain unavailable. The table compares posts aged 72 hours to 90 days within a channel; totals are cumulative, not controlled experiments or equal-age comparisons. Buffer's metrics API is experimental.
+`/results` stores the latest Buffer metrics matched by platform and external post ID to studio drafts. Opening Results refreshes data older than six hours. Refresh is read-only at Buffer. An explicit `sent` response reconciles a scheduled draft to published without deleting its media. Refreshes replace cumulative counters; they never add them together. Missing metrics remain unavailable. The table compares posts aged 72 hours to 90 days within a channel; totals are cumulative, not controlled experiments or equal-age comparisons. The table ranks measured actions per 1,000 impressions or views. The editor receives coverage counts and watch time relative to video duration where available. Zero exposure and unavailable action data are excluded from comparisons. Average watch time can exceed runtime with repeat viewing. Buffer's metrics API is experimental.
 
 New captions tag RationalGrid links with `utm_source`, `utm_medium=social`, `utm_campaign=grid-ID` and `utm_content=asset-ID-angle`, preserving deep-link parameters and fragments. Measuring website visits or conversions still requires analytics on RationalGrid. Shorts descriptions explicitly identify their reference URL as non-clickable.
 
@@ -136,9 +136,15 @@ disabled in test; run the complete suite using `mix precommit`.
 Open **Weekly desk** (`/weekly`) and choose the editorial direction and a date range
 of up to seven days. **Prepare the weekly run** first refreshes account evidence and
 checks actual queue vacancies. Full queues finish without generating new grids.
-Otherwise the run creates at most ten distinct sources, serialises explorations,
+Otherwise the run prefers suitable public grids from the live promotion index that have not
+already been imported. It checks public access before importing the exact grid through MCP.
+A failed or empty catalogue request falls back to the local index. Where the catalogue
+does not fit the brief, the run commissions new questions. It serialises new explorations,
 plans the exact imported campaigns, and generates all six captions, an idea card,
-a cover brief and three video beats in one structured model call per story.
+a cover brief and three video beats in one structured model call per story. The editor chooses
+a destination from the available answers. The weekly review shows the saved captions with
+their final links and lets you open the selected passage. X receives a cover, an idea and a
+participation card. LinkedIn and Facebook receive the cover and participation card.
 
 Progress lives in `weekly_runs`, `weekly_stories` and `weekly_deliveries`, not temporary
 scripts. The supervised worker uses database leases and a two-minute step limit.
@@ -164,7 +170,9 @@ post ID, text and scheduled time in the live queues.
 The workflow protects existing queued posts and dates outside the selected range. Timing
 is based on channel-specific cumulative observations, including sample sizes, post ages,
 metric freshness, and weaker examples. It is an experiment, not a causal timing model.
-The existing Results view remains the place to assess subsequent performance; equal-age
+A weekly time window needs at least five posts with measured actions and positive exposure,
+including at least two posts with engagement. Eligible windows are ranked by the proportion
+of posts with engagement. Otherwise the default window is used. The existing Results view remains the place to assess subsequent performance; equal-age
 historical metric snapshots are a separate future improvement.
 
 Apply migrations with `mix ecto.migrate` before starting the worker. Tests disable it with

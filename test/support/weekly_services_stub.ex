@@ -20,6 +20,7 @@ defmodule GridMediaManager.WeeklyServicesStub do
              i <- 1..run.story_count,
              do: %{
                "question" => "What makes a life meaningful #{i}?",
+               "source_slug" => Process.get({:weekly_source, i}, ""),
                "rationale" => "A specific philosophical hypothesis, with limited evidence."
              }
            )
@@ -64,8 +65,8 @@ defmodule GridMediaManager.WeeklyServicesStub do
        "linkedin" => String.duplicate("A substantive argument with a qualification. ", 20),
        "facebook" => String.duplicate("A thoughtful explanation. ", 25),
        "instagram" => "A specific question and explanation.",
-       "tiktok" => "A specific question and explanation.",
-       "youtube" => "A specific question and explanation.",
+       "tiktok" => "Which choice would you make in this situation?",
+       "youtube" => "What gives this choice meaning?",
        "hook" => "What makes a life meaningful?",
        "idea_card" => "Meaning may depend on more than satisfaction.",
        "cover_search_query" => "person walking in a forest",

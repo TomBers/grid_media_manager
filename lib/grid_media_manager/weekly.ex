@@ -20,6 +20,28 @@ defmodule GridMediaManager.Weekly do
           from(d in Delivery, order_by: [d.scheduled_for, d.platform], preload: :post_draft)
       )
 
+  def review_stories(stories) do
+    ids = Enum.flat_map(stories, &(&1.review["draft_ids"] || []))
+
+    drafts =
+      Repo.all(
+        from d in GridMediaManager.Campaigns.PostDraft,
+          where: d.id in ^ids,
+          select: {d.id, {d.platform, d.body}}
+      )
+      |> Map.new()
+
+    Enum.map(stories, fn story ->
+      captions =
+        for id <- story.review["draft_ids"] || [],
+            {platform, body} <- [drafts[id]],
+            into: %{},
+            do: {platform, body}
+
+      Map.put(story, :captions, captions)
+    end)
+  end
+
   def default_attrs do
     start = Date.add(Date.utc_today(), 1)
     finish = Date.add(start, 7 - Date.day_of_week(start))
@@ -145,7 +167,17 @@ defmodule GridMediaManager.Weekly do
 
         for {p, i} <- Enum.with_index(proposals, 1) do
           Repo.insert!(
-            %Story{run_id: r.id, position: i, question: p["question"], rationale: p["rationale"]},
+            %Story{
+              run_id: r.id,
+              position: i,
+              question: p["question"],
+              rationale: p["rationale"],
+              review:
+                if(p["source_slug"] in [nil, ""],
+                  do: %{},
+                  else: %{"source_slug" => p["source_slug"]}
+                )
+            },
             on_conflict: :nothing,
             conflict_target: [:run_id, :position]
           )
@@ -181,14 +213,15 @@ defmodule GridMediaManager.Weekly do
 
       Enum.all?(
         r.stories,
-        &(&1.exploration && &1.exploration.status in ["review", "imported", "partial_review"])
+        &(&1.review["source_slug"] ||
+              (&1.exploration && &1.exploration.status in ["review", "imported", "partial_review"]))
       ) ->
         save(r, %{status: "planning", next_run_at: now()})
 
       Enum.any?(r.stories, &(&1.exploration && &1.exploration.status in ["queued", "generating"])) ->
         save(r, %{next_run_at: DateTime.add(now(), 10)})
 
-      s = Enum.find(r.stories, &is_nil(&1.exploration_id)) ->
+      s = Enum.find(r.stories, &(is_nil(&1.exploration_id) and is_nil(&1.review["source_slug"]))) ->
         Repo.transaction(fn ->
           {:ok, e} =
             Explorations.propose(%{question: s.question, rationale: s.rationale}, %{
@@ -218,6 +251,12 @@ defmodule GridMediaManager.Weekly do
             save(story, %{plan_id: p.id, status: "planned", error: nil})
             save(r, %{next_run_at: now(), attempts: 0})
 
+          {:error, :library_source_unavailable} ->
+            defer(
+              r.id,
+              "Could not verify a public answer for #{story.question}. Check the selected grid and retry."
+            )
+
           _ ->
             defer(r.id, "Could not plan this source. The completed grids are retained.")
         end
@@ -244,11 +283,14 @@ defmodule GridMediaManager.Weekly do
                 save(story, %{
                   status: "copied",
                   review:
-                    json(
-                      Map.put(
-                        details,
-                        :checks,
-                        "Production checks passed; review the source-grounded package before scheduling."
+                    Map.merge(
+                      story.review,
+                      json(
+                        Map.put(
+                          details,
+                          :checks,
+                          "Production checks passed; review the source-grounded package before scheduling."
+                        )
                       )
                     ),
                   error: nil
@@ -573,7 +615,10 @@ defmodule GridMediaManager.Weekly do
   end
 
   def render_path(r) do
-    case Enum.find(r.stories, &(map_size(&1.review) > 0 and not Services.frames_ready?(&1))) do
+    case Enum.find(
+           r.stories,
+           &(is_list(&1.review["asset_ids"]) and not Services.frames_ready?(&1))
+         ) do
       nil -> nil
       s -> Services.render_path(s, "/weekly/#{r.id}/render")
     end

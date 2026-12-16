@@ -519,6 +519,7 @@ defmodule GridMediaManager.Campaigns do
 
     campaign
     |> CarouselVideo.curated_asset_attr(token, slides)
+    |> put_caption_node(candidates)
     |> then(&upsert_generated_asset_with_drafts(campaign, &1, opts))
   end
 
@@ -558,7 +559,17 @@ defmodule GridMediaManager.Campaigns do
         "selected_slide_indexes" => ShareCard.curated_carousel_selected_slide_indexes(slides)
       }
     }
+    |> put_caption_node(candidates)
     |> then(&upsert_generated_asset_with_drafts(campaign, &1, opts))
+  end
+
+  defp put_caption_node(attrs, candidates) do
+    node =
+      Enum.find_value(candidates, fn candidate ->
+        if candidate[:node_class] not in ["origin", "question", "user"], do: candidate[:node_id]
+      end)
+
+    if node, do: Map.put(attrs, :node_id, to_string(node)), else: attrs
   end
 
   def update_curated_carousel_selection(%MediaAsset{kind: "curated_carousel"} = asset, selection)

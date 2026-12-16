@@ -5,9 +5,9 @@ Use this guide when planning, writing, reviewing, or revising RationalGrid posts
 ## Choose one idea
 
 - Lead with a specific question, tension, or consequence the source can support. Build the post around one concrete example and one insight.
-- When a thinker or author is central, put their name on the opening visual and name them early in the caption. Give the audience a reason to care about their idea through the example.
+- When a thinker or author is central, put their name on the opening visual and name them early in the caption. Put the dilemma or consequence on that first frame alongside the name. Give enough context for someone unfamiliar with the story to understand what is at stake.
 - Draw on existing grids with material that has yet to be shared. Create a grid when the story needs a source or a new line of inquiry. Vary the thinkers and ideas across a run.
-- Use recent results as clues. Compare like posts within the same channel and account for post age, sample size, and missing metrics. Leave room to try new topics.
+- Use recent results as clues. Compare like posts within the same channel and account for post age, sample size, and missing metrics. Check actions per 1,000 impressions or views alongside the raw numbers. Treat zero distribution and missing metrics separately from weak audience response. Compare average watch time with runtime where both are available. Leave room to try new topics.
 
 ## Show the scene, explain the idea, ask one question
 
@@ -27,11 +27,13 @@ Ground factual claims and quotations in the source. Distinguish documented event
 | LinkedIn, Facebook | Substantive copy with a cover and the participation sign-off image. Use the extra space for the reasoning, evidence, or a qualification within the same example. |
 | X | One clear takeaway with a cover, one standalone quotation or short section, and the participation sign-off image. |
 
+**Video captions.** Give the three captions different opening sentences while keeping the same idea and example. Try a choice on TikTok, a scene on Instagram and a searchable question on YouTube. Include a reference URL and explain that Shorts description links are not clickable.
+
 **Short-form pacing.** Draft three connected script beats for the scene, idea, and question. Give each beat at most 22 words. The finished video must have 3–6 frames including the cover and sign-off, at most 25 visible words per non-sign-off frame, and a duration of at most 45 seconds. A concise opening gets at least three seconds. Review the finished cut at phone size.
 
 **Visuals.** Use one dark, high-contrast style throughout the short. Set the text large and give it room across the frame, with space for social app controls. Use the Studio’s cover image search to find a concrete, relevant subject with room for the title. Verify the identity of anyone named in the image and keep the image credit. Use a typography-led cover when available imagery would mislead or make the idea feel generic.
 
-**Sign-off.** Use the shared closing card, “Question it. Edit the grid.” Reinforce it in the caption by inviting readers to question or edit the idea in the linked RationalGrid. The audience should understand they can take part and change the grid themselves.
+**Sign-off.** Use the shared closing card, “Question it. Edit the grid.” Reinforce it in the caption by inviting readers to question or edit the idea in the linked RationalGrid. The audience should understand they can take part and change the grid themselves. Link to the relevant answer or highlight when available. Give a concrete reason to open it, such as a case to compare or a counterexample to add. If you invented the scene, explain how it connects to the example readers will find. Check the passage signed out and make clear when participation requires signing in.
 
 ## Review and schedule
 

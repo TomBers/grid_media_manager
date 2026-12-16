@@ -23,6 +23,16 @@ defmodule GridMediaManager.Weekly.Validation do
     end)
   end
 
+  def destination_ids(nodes) do
+    for %{"class" => kind, "id" => id, "content" => content} <- nodes,
+        kind not in [nil, "", "origin", "question", "user"],
+        is_binary(content),
+        String.trim(content) != "",
+        is_binary(id) or is_integer(id),
+        String.trim(to_string(id)) != "",
+        do: to_string(id)
+  end
+
   def copy_issues(copy, theme) do
     field = fn key -> if is_binary(copy[key]), do: copy[key], else: "" end
     script = if is_list(copy["video_script"]), do: copy["video_script"], else: []
@@ -30,9 +40,23 @@ defmodule GridMediaManager.Weekly.Validation do
     missing =
       for f <- @fields, not is_binary(copy[f]) or String.trim(copy[f]) == "", do: "Missing #{f}."
 
-    text = @fields |> Enum.map(field) |> Enum.join("\n")
+    text = (Enum.map(@fields, field) ++ Enum.filter(script, &is_binary/1)) |> Enum.join("\n")
+
+    openings =
+      for platform <- ~w(instagram tiktok youtube) do
+        field.(platform)
+        |> String.split(~r/(?<!\b\p{L})[.!?](?:\s|$)|\n/u, parts: 2)
+        |> hd()
+        |> String.downcase()
+        |> String.replace(~r/[^\p{L}\p{N}]/u, "")
+      end
 
     missing ++
+      issue(
+        length(Enum.uniq(openings)) < 3,
+        "Give each video platform a different opening sentence."
+      ) ++
+      issue(Regex.match?(~r/https?:\/\//i, text), "Remove URLs. The Studio adds the destination.") ++
       issue(
         not ShortVideo.valid_script?(copy["video_script"]),
         "Video needs three complete beats of at most 22 words."
@@ -55,7 +79,7 @@ defmodule GridMediaManager.Weekly.Validation do
         excludes_ai?(theme) and
           Regex.match?(
             ~r/\b(?:AI|artificial intelligence|LLMs?)\b/i,
-            text <> (script |> Enum.filter(&is_binary/1) |> Enum.join(" "))
+            text
           ),
         "Copy violates the exclusion of AI topics."
       ) ++

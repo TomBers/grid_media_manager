@@ -88,22 +88,22 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "x" ->
-          "“#{quote}”\n\nThis idea sits inside a larger question about #{title}.\n\n#{cta_line(link)}"
+          "“#{quote}”\n\nThis idea sits inside a larger question about #{title}.\n\n#{invitation(platform, link)}"
 
         "linkedin" ->
-          "“#{quote}”\n\nA strong claim is more useful when its assumptions and consequences are visible. This one sits inside a larger question about #{title}.\n\n#{cta_line(link)}"
+          "“#{quote}”\n\nA strong claim is more useful when its assumptions and consequences are visible. This one sits inside a larger question about #{title}.\n\n#{invitation(platform, link)}"
 
         "facebook" ->
-          "“#{quote}”\n\nWhat does this change about how we see #{title}?\n\n#{cta_line(link)}"
+          "“#{quote}”\n\nWhat does this change about how we see #{title}?\n\n#{invitation(platform, link)}"
 
         "instagram" ->
-          "“#{quote}”\n\nA highlight from #{title}.\n\n#{cta_line(link)}\n\n#{hashtags(campaign)}"
+          "“#{quote}”\n\nA highlight from #{title}.\n\n#{invitation(platform, link)}\n\n#{hashtags(campaign)}"
 
         "substack" ->
-          "A useful excerpt from #{title}:\n\n“#{quote}”\n\n#{cta_line(link)}"
+          "A useful excerpt from #{title}:\n\n“#{quote}”\n\n#{invitation(platform, link)}"
 
         _ ->
-          "“#{quote}”\n\n#{cta_line(link)}"
+          "“#{quote}”\n\n#{invitation(platform, link)}"
       end
 
     fit_to_platform(copy, platform, link, "“#{quote}”")
@@ -122,19 +122,19 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "linkedin" ->
-          "#{question}\n\nA question worth exploring in #{title}.\n\n#{cta_line(link)}"
+          "#{question}\n\nA question worth exploring in #{title}.\n\n#{invitation(platform, link)}"
 
         "facebook" ->
-          "#{question}\n\nWhere do you stand—and what evidence would change your mind?\n\n#{cta_line(link)}"
+          "#{question}\n\nWhere do you stand—and what evidence would change your mind?\n\n#{invitation(platform, link)}"
 
         "instagram" ->
-          "#{question}\n\nA question worth exploring in #{title}.\n\n#{cta_line(link)}\n\n#{hashtags(campaign)}"
+          "#{question}\n\nA question worth exploring in #{title}.\n\n#{invitation(platform, link)}\n\n#{hashtags(campaign)}"
 
         "substack" ->
-          "A question worth exploring from #{title}:\n\n#{question}\n\n#{cta_line(link)}"
+          "A question worth exploring from #{title}:\n\n#{question}\n\n#{invitation(platform, link)}"
 
         _ ->
-          "#{question}\n\n#{cta_line(link)}"
+          "#{question}\n\n#{invitation(platform, link)}"
       end
 
     fit_to_platform(copy, platform, link, question)
@@ -148,22 +148,22 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "linkedin" ->
-          "#{node_title}\n\n#{node_text}\n\n#{cta_line(link)}"
+          "#{node_title}\n\n#{node_text}\n\n#{invitation(platform, link)}"
 
         "facebook" ->
-          "#{node_title}\n\n#{node_text}\n\nWhich part of this argument is most convincing?\n\n#{cta_line(link)}"
+          "#{node_title}\n\n#{node_text}\n\nWhich part of this argument is most convincing?\n\n#{invitation(platform, link)}"
 
         "instagram" ->
-          "#{node_title}\n\n#{node_text}\n\n#{cta_line(link)}\n\n#{hashtags(campaign)}"
+          "#{node_title}\n\n#{node_text}\n\n#{invitation(platform, link)}\n\n#{hashtags(campaign)}"
 
         "youtube" ->
-          "#{node_title}\n\n#{node_text}\n\n#{cta_line(link)}\n\n#Shorts #RationalGrid"
+          "#{node_title}\n\n#{node_text}\n\n#{invitation(platform, link)}\n\n#Shorts #RationalGrid"
 
         "substack" ->
-          "#{node_title}\n\n#{node_text}\n\n#{cta_line(link)}"
+          "#{node_title}\n\n#{node_text}\n\n#{invitation(platform, link)}"
 
         _ ->
-          "#{node_title}\n\n#{node_text}\n\n#{cta_line(link)}"
+          "#{node_title}\n\n#{node_text}\n\n#{invitation(platform, link)}"
       end
 
     fit_to_platform(copy, platform, link, node_title)
@@ -195,38 +195,46 @@ defmodule GridMediaManager.Social.Templates do
     link = asset_link(campaign, asset)
     title = caption_title(campaign.title)
     hook = visual_hook(asset, title)
-    headline = editorial_hook(asset) || title
 
     opening =
       if editorial_hook(asset), do: hook, else: Enum.join(Enum.uniq([title, hook]), "\n\n")
 
-    copy =
-      case platform do
-        "x" ->
-          "#{hook}\n\nWhich assumption changes once you see the full argument?\n\n#{cta_line(link)}"
+    beats =
+      for %{"kind" => "node_text", "body" => body} <- asset.metadata["slides"] || [],
+          is_binary(body),
+          String.trim(body) != "",
+          do: String.trim(body)
 
-        "linkedin" ->
-          "#{headline}\n\nOne visual idea, placed inside its wider argument.\n\n#{cta_line(link)}"
+    story = Enum.join(beats, " ")
 
-        "facebook" ->
-          "#{headline}\n\nStart with the visual, then follow the evidence and decide where you stand.\n\n#{cta_line(link)}"
+    text =
+      case {platform, beats} do
+        {"instagram", [_, _, _]} ->
+          story <> "\n\n" <> hashtags(campaign)
 
-        "instagram" ->
-          "#{opening}\n\n#{instagram_instruction(asset)} Which part would you challenge?\n\n#{cta_line(link)}\n\n#{hashtags(campaign)}"
+        {"tiktok", [scene, idea, question]} ->
+          Enum.join([question, scene, idea], "\n\n")
 
-        "tiktok" ->
-          "#{opening}\n\nWatch the reasoning unfold. Which part would you challenge?\n\nExplore this idea at rationalgrid.ai.\n#{link}\n\n#{hashtags(campaign)}"
+        {"youtube", [_, _, _]} ->
+          opening <> "\n\n" <> story
 
-        "youtube" ->
-          "#{opening}\n\nWhich part would you challenge—and what would change your mind? Explore this idea at rationalgrid.ai.\n\nFor reference (Shorts description links are not clickable):\n#{link}\n\n#Shorts #RationalGrid"
+        {"x", [idea | _]} when hook != idea ->
+          hook <> "\n\n" <> idea
 
-        "substack" ->
-          "#{title}\n\nA navigable map of explanations, questions, and related ideas.\n\n#{cta_line(link)}"
+        {"x", _} ->
+          hook
+
+        {"instagram", _} when asset.kind == "curated_carousel" ->
+          opening <> "\n\nSwipe for the reasoning.\n\n" <> hashtags(campaign)
+
+        {"instagram", _} ->
+          opening <> "\n\n" <> hashtags(campaign)
 
         _ ->
-          "#{title}\n\n#{cta_line(link)}"
+          opening
       end
 
+    copy = text <> "\n\n" <> invitation(platform, link)
     fit_to_platform(copy, platform, link, hook)
   end
 
@@ -236,16 +244,16 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "linkedin" ->
-          "#{question}\n\nFollow the claims, assumptions, and related lines of inquiry.\n\n#{cta_line(campaign.grid_url)}"
+          "#{question}\n\nFollow the claims, assumptions, and related lines of inquiry.\n\n#{invitation(platform, campaign.grid_url)}"
 
         "instagram" ->
-          "#{question}\n\nFollow the related claims and keep learning.\n\n#{cta_line(campaign.grid_url)}\n\n#{hashtags(campaign)}"
+          "#{question}\n\nFollow the related claims and keep learning.\n\n#{invitation(platform, campaign.grid_url)}\n\n#{hashtags(campaign)}"
 
         "substack" ->
-          "A question worth mapping: #{question}\n\nFollow the explanation, related claims, and unanswered questions.\n\n#{cta_line(campaign.grid_url)}"
+          "A question worth mapping: #{question}\n\nFollow the explanation, related claims, and unanswered questions.\n\n#{invitation(platform, campaign.grid_url)}"
 
         _ ->
-          "#{question}\n\n#{cta_line(campaign.grid_url)}"
+          "#{question}\n\n#{invitation(platform, campaign.grid_url)}"
       end
 
     fit_to_platform(copy, platform, campaign.grid_url, question)
@@ -257,16 +265,16 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "linkedin" ->
-          "#{title}\n\nA learning path through the key explanations, connected questions, and structure of the topic.\n\n#{cta_line(campaign.grid_url)}"
+          "#{title}\n\nA learning path through the key explanations, connected questions, and structure of the topic.\n\n#{invitation(platform, campaign.grid_url)}"
 
         "instagram" ->
-          "#{title}\n\nA visual learning path through the connected ideas.\n\n#{cta_line(campaign.grid_url)}\n\n#{hashtags(campaign)}"
+          "#{title}\n\nA visual learning path through the connected ideas.\n\n#{invitation(platform, campaign.grid_url)}\n\n#{hashtags(campaign)}"
 
         "substack" ->
-          "#{title}\n\nExplore the topic as a map of central explanations, related questions, and paths for deeper learning.\n\n#{cta_line(campaign.grid_url)}"
+          "#{title}\n\nExplore the topic as a map of central explanations, related questions, and paths for deeper learning.\n\n#{invitation(platform, campaign.grid_url)}"
 
         _ ->
-          "#{title}\n\nA map for exploring the ideas, not just reading about them.\n#{cta_line(campaign.grid_url)}"
+          "#{title}\n\nA map for exploring the ideas, not just reading about them.\n#{invitation(platform, campaign.grid_url)}"
       end
 
     fit_to_platform(copy, platform, campaign.grid_url, title)
@@ -278,16 +286,16 @@ defmodule GridMediaManager.Social.Templates do
     copy =
       case platform do
         "linkedin" ->
-          "#{question}\n\nWhat is claimed, what supports it, and what remains open?\n\n#{cta_line(campaign.grid_url)}"
+          "#{question}\n\nWhat is claimed, what supports it, and what remains open?\n\n#{invitation(platform, campaign.grid_url)}"
 
         "instagram" ->
-          "#{question}\n\nFollow the connected questions and decide where you land.\n\n#{cta_line(campaign.grid_url)}\n\n#{hashtags(campaign)}"
+          "#{question}\n\nFollow the connected questions and decide where you land.\n\n#{invitation(platform, campaign.grid_url)}\n\n#{hashtags(campaign)}"
 
         "substack" ->
-          "#{question}\n\nTrace what is claimed, what supports it, what follows, and what remains open.\n\n#{cta_line(campaign.grid_url)}"
+          "#{question}\n\nTrace what is claimed, what supports it, what follows, and what remains open.\n\n#{invitation(platform, campaign.grid_url)}"
 
         _ ->
-          "#{question}\n\nWhere do you land?\n\n#{cta_line(campaign.grid_url)}"
+          "#{question}\n\nWhere do you land?\n\n#{invitation(platform, campaign.grid_url)}"
       end
 
     fit_to_platform(copy, platform, campaign.grid_url, question)
@@ -308,9 +316,14 @@ defmodule GridMediaManager.Social.Templates do
     node_text |> fallback(asset.text) |> fallback(caption_title(campaign.title))
   end
 
-  defp cta_line(link) do
-    "Read the full argument and follow its connected questions.\nLearn more at RationalGrid.ai:\n#{link || "https://rationalgrid.ai"}"
-  end
+  def invitation("x", link), do: "Question or edit the grid\n#{link}"
+
+  def invitation("youtube", link),
+    do:
+      "Question it or edit the grid at RationalGrid.ai.\nShorts description links are not clickable. Reference URL\n#{link}"
+
+  def invitation(_, link),
+    do: "Question it or edit the grid at RationalGrid.ai\n#{link || "https://rationalgrid.ai"}"
 
   defp lead_question(%Campaign{} = campaign) do
     MediaPayload.recommended_question(campaign.raw_payload) || ensure_question(campaign.title)
@@ -363,13 +376,15 @@ defmodule GridMediaManager.Social.Templates do
 
   defp highlight_link(_campaign, _asset), do: nil
 
-  defp node_link(%Campaign{grid_url: grid_url}, %MediaAsset{node_id: node_id})
-       when is_binary(grid_url) and grid_url != "" and is_binary(node_id) and node_id != "" do
-    separator = if String.contains?(grid_url, "?"), do: "&", else: "?"
-    grid_url <> separator <> URI.encode_query(%{node: node_id})
+  defp node_link(campaign, asset), do: node_url(campaign.grid_url, asset.node_id)
+
+  def node_url(url, node) when is_binary(url) and is_binary(node) and node != "" do
+    uri = URI.parse(url)
+    query = URI.decode_query(uri.query || "") |> Map.put("node", node) |> URI.encode_query()
+    URI.to_string(%{uri | query: query})
   end
 
-  defp node_link(_campaign, _asset), do: nil
+  def node_url(url, _node), do: url
 
   defp ensure_question(title) do
     title = title |> caption_title() |> String.trim()
@@ -415,7 +430,7 @@ defmodule GridMediaManager.Social.Templates do
 
   defp hashtags(%Campaign{tags: tags}) do
     tags
-    |> Enum.take(5)
+    |> Enum.take(2)
     |> Enum.map(fn tag ->
       tag
       |> String.replace(~r/[^A-Za-z0-9]/, "")
@@ -437,13 +452,13 @@ defmodule GridMediaManager.Social.Templates do
       link = fallback(link, "https://rationalgrid.ai")
       concise = opening <> "\n\n" <> link
 
-      [opening <> "\n\n" <> cta_line(link), concise]
+      [opening <> "\n\n" <> invitation(platform, link), concise]
       |> Enum.find(concise, &Platforms.within_limit?(&1, platform))
     end
   end
 
   defp fit_long_form_to_platform(sections, platform, link, hook) do
-    cta = cta_line(link)
+    cta = invitation(platform, link)
 
     copy =
       case platform do
@@ -560,17 +575,6 @@ defmodule GridMediaManager.Social.Templates do
   defp prepend_hook(copy, hook) do
     if String.starts_with?(copy, hook), do: copy, else: hook <> "\n\n" <> copy
   end
-
-  defp instagram_instruction(%MediaAsset{mime_type: "video/mp4"}),
-    do: "Watch the reasoning unfold."
-
-  defp instagram_instruction(%MediaAsset{kind: "curated_carousel_video"}),
-    do: "Watch the reasoning unfold."
-
-  defp instagram_instruction(%MediaAsset{kind: "curated_carousel"}),
-    do: "Swipe for the reasoning."
-
-  defp instagram_instruction(%MediaAsset{}), do: "Explore the reasoning."
 
   defp fallback(nil, fallback), do: fallback
   defp fallback("", fallback), do: fallback

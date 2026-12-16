@@ -63,12 +63,40 @@ defmodule GridMediaManager.Social.PerformanceTest do
 
     feedback = Performance.editorial_feedback(now: now)["x"]
     assert feedback.sample_size == 1
+    assert feedback.examples == []
+    assert feedback.weaker_examples == []
+    assert feedback.comparable_posts == 0
+    assert feedback.coverage.clicks == 1
+    assert feedback.coverage.saves == 0
+    post = %{post | metrics: [%{type: "impressions", value: 150} | post.metrics]}
+    assert {:ok, _} = Performance.ingest(%{snapshot | platforms: %{"x" => %{posts: [post]}}})
+    feedback = Performance.editorial_feedback(now: now)["x"]
     assert [example] = feedback.examples
+    assert example.actions_per_thousand == 26.67
     assert example.source_grid_id == campaign.slug
     assert example.platform == "x"
     assert example.post_age_hours == 195
     assert example.metric_age_hours == 0
-    assert feedback.weaker_examples == [example]
+    assert feedback.weaker_examples == []
+  end
+
+  test "watch evidence preserves duration and excludes posts without distribution" do
+    row = %{
+      id: 1,
+      exposure: 100,
+      watch_ratio: 0.25,
+      watch_seconds: 5,
+      duration_seconds: 20,
+      actions_per_thousand: 10
+    }
+
+    unmeasured = %{row | id: 2, exposure: 0, actions_per_thousand: nil}
+    weaker = %{row | id: 3, actions_per_thousand: 0}
+    feedback = Performance.summarise([row, unmeasured, weaker])
+    assert [%{id: 1, watch_seconds: 5, watch_ratio: 0.25}] = feedback.examples
+    assert [%{id: 3}] = feedback.weaker_examples
+    assert feedback.zero_exposure == 1
+    assert Enum.map(feedback.watch_examples, & &1.id) == [1, 3]
   end
 
   test "tracking retains query targets and fragments, stays stable and leaves external sources untouched" do

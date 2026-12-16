@@ -14,10 +14,13 @@ defmodule GridMediaManager.Social.Performance do
     end
   end
 
-  def refresh_if_stale do
+  def stale? do
     latest = latest_sync()
+    is_nil(latest) or DateTime.diff(DateTime.utc_now(), latest, :hour) >= 6
+  end
 
-    if is_nil(latest) or DateTime.diff(DateTime.utc_now(), latest, :hour) >= 6 do
+  def refresh_if_stale do
+    if stale?() do
       sync()
     else
       {:ok, :current}
@@ -88,7 +91,11 @@ defmodule GridMediaManager.Social.Performance do
         order_by: [desc: m.sent_at]
     )
     |> Enum.map(fn metric ->
-      %{
+      asset = metric.post_draft.media_asset
+      duration = asset && asset.metadata["duration_seconds"]
+      watch = value(metric, "averageTimeWatched")
+
+      row = %{
         id: metric.id,
         campaign_id: metric.post_draft.campaign_id,
         source_grid_id:
@@ -112,29 +119,73 @@ defmodule GridMediaManager.Social.Performance do
         shares: value(metric, "shares") || value(metric, "reposts"),
         comments: value(metric, "comments"),
         reactions: value(metric, "reactions"),
-        watch_seconds: value(metric, "averageTimeWatched")
+        watch_seconds: watch,
+        duration_seconds: duration,
+        watch_ratio:
+          if(is_number(duration) and duration > 0 and is_number(watch),
+            do: Float.round(watch / duration, 3)
+          )
       }
+
+      rate =
+        if is_number(row.exposure) and row.exposure > 0 and measured?(row),
+          do: Float.round(1000 * actions(row) / row.exposure, 2)
+
+      Map.put(row, :actions_per_thousand, rate)
     end)
-    |> Enum.sort_by(&{actions(&1), &1.exposure || 0}, :desc)
+    |> Enum.sort_by(&{&1.actions_per_thousand || -1, &1.exposure || -1}, :desc)
   end
 
-  def actions(row), do: Enum.sum(Enum.map([:clicks, :saves, :shares, :comments], &(row[&1] || 0)))
+  @actions [:clicks, :saves, :shares, :comments]
+
+  defp measured?(row), do: Enum.any?(@actions, &is_number(row[&1]))
+  def actions(row), do: Enum.sum(for key <- @actions, is_number(row[key]), do: row[key])
 
   def latest_sync, do: Repo.one(from m in PostMetric, select: max(m.fetched_at))
 
   def editorial_feedback(opts \\ []) do
     Map.new(Platforms.ids(), fn platform ->
-      rows = results(platform, opts)
-
-      {platform,
-       %{
-         sample_size: length(rows),
-         note:
-           "Directional, cumulative metrics for studio posts aged 72h–90d; not causal evidence. Missing metrics are unavailable.",
-         examples: Enum.map(Enum.take(rows, 3), &evidence_row/1),
-         weaker_examples: rows |> Enum.reverse() |> Enum.take(3) |> Enum.map(&evidence_row/1)
-       }}
+      {platform, summarise(results(platform, opts))}
     end)
+  end
+
+  def summarise(rows) do
+    comparable = Enum.filter(rows, &is_number(&1.actions_per_thousand))
+    strong = comparable |> Enum.filter(&(&1.actions_per_thousand > 0)) |> Enum.take(3)
+    # An unreported or undistributed post cannot be a negative example.
+    weaker =
+      case List.last(strong) do
+        nil ->
+          []
+
+        last ->
+          comparable
+          |> Enum.filter(&(&1.actions_per_thousand < last.actions_per_thousand))
+          |> Enum.sort_by(&{&1.actions_per_thousand, -&1.exposure})
+          |> Enum.take(3)
+      end
+
+    %{
+      sample_size: length(rows),
+      comparable_posts: length(comparable),
+      zero_exposure: Enum.count(rows, &(&1.exposure == 0)),
+      coverage:
+        Map.new([:exposure, :watch_seconds, :watch_ratio | @actions], fn key ->
+          {key, Enum.count(rows, &is_number(&1[key]))}
+        end),
+      note:
+        "Cumulative observations at 72h–90d. Compare reported actions per 1,000 exposures within a channel only. Coverage counts measured posts. Small denominators are unstable. Watch ratio is mean seconds divided by runtime, not a completion rate.",
+      examples: Enum.map(strong, &evidence_row/1),
+      weaker_examples: Enum.map(weaker, &evidence_row/1),
+      watch_examples:
+        rows
+        |> Enum.filter(
+          &(is_number(&1.watch_ratio) and is_number(&1.exposure) and &1.exposure > 0)
+        )
+        |> Enum.sort_by(& &1.watch_ratio, :desc)
+        |> Enum.take(3)
+        |> Enum.map(&evidence_row/1)
+    }
   end
 
   defp evidence_row(row) do
@@ -152,6 +203,11 @@ defmodule GridMediaManager.Social.Performance do
       :metrics_updated_at,
       :metric_age_hours,
       :exposure,
+      :actions_per_thousand,
+      :watch_seconds,
+      :duration_seconds,
+      :watch_ratio,
+      :reactions,
       :clicks,
       :saves,
       :shares,

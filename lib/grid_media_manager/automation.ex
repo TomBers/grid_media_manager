@@ -200,11 +200,11 @@ defmodule GridMediaManager.Automation do
       {:ok, existing}
     else
       input = %{
-        topic: campaign.title,
+        topic: Keyword.get(opts, :topic, campaign.title),
         source: %{slug: campaign.slug, title: campaign.title},
         source_choice: %{
           "confidence" => 1.0,
-          "rationale" => "The source was generated for this saved weekly story."
+          "rationale" => "The source was selected for this saved weekly story."
         }
       }
 
@@ -214,7 +214,7 @@ defmodule GridMediaManager.Automation do
                Keyword.get(opts, :selector, LLMSelector),
                Keyword.get(opts, :cover_search, true)
              ) do
-        {:ok, persist_plan(plan_attrs({:ok, attrs}, campaign.title, position), batch)}
+        {:ok, persist_plan(plan_attrs({:ok, attrs}, input.topic, position), batch)}
       end
     end
   end
@@ -961,8 +961,7 @@ defmodule GridMediaManager.Automation do
     |> Enum.take(@candidate_shortlist_size)
   end
 
-  def discovery_sources(theme) do
-    all_sources = GridIndex.list()
+  def discovery_sources(theme, all_sources \\ GridIndex.list()) do
     recent = Enum.take(all_sources, div(@discovery_source_size, 2))
 
     themed =

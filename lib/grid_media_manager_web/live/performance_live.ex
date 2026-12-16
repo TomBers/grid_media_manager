@@ -4,12 +4,23 @@ defmodule GridMediaManagerWeb.PerformanceLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:page_title, "Content results")
-     |> assign(:platform, "x")
-     |> assign(:syncing?, false)
-     |> load_results()}
+    socket =
+      socket
+      |> assign(:page_title, "Content results")
+      |> assign(:platform, "x")
+      |> assign(:syncing?, false)
+      |> load_results()
+
+    if connected?(socket) && Application.get_env(:grid_media_manager, :auto_refresh_results, true) &&
+         Performance.stale?() do
+      {:ok, start_sync(socket)}
+    else
+      {:ok, socket}
+    end
+  end
+
+  defp start_sync(socket) do
+    socket |> assign(:syncing?, true) |> start_async(:sync, fn -> Performance.sync() end)
   end
 
   @impl true
@@ -19,9 +30,11 @@ defmodule GridMediaManagerWeb.PerformanceLive do
       else: {:noreply, socket}
   end
 
+  def handle_event("sync", _params, %{assigns: %{syncing?: true}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("sync", _params, socket) do
-    {:noreply,
-     socket |> assign(:syncing?, true) |> start_async(:sync, fn -> Performance.sync() end)}
+    {:noreply, start_sync(socket)}
   end
 
   @impl true
@@ -70,7 +83,7 @@ defmodule GridMediaManagerWeb.PerformanceLive do
             </p>
             <h1 class="mt-3 text-4xl font-semibold tracking-tight">What earns a response?</h1>
             <p class="mt-4 text-base leading-7 text-base-content/65">
-              Compare stories within each channel. Clicks, saves, shares and comments come first; views provide context.
+              Compare stories within each channel. Ranked by reported clicks, saves, shares and comments per 1,000 views or impressions. Small audiences can produce unstable rates.
             </p>
           </div>
           <div class="text-right">
@@ -122,6 +135,7 @@ defmodule GridMediaManagerWeb.PerformanceLive do
               <tr>
                 <th class="p-4">Story</th>
                 <th class="p-4">Exposure</th>
+                <th class="p-4">Actions per 1,000</th>
                 <th class="p-4">Clicks</th>
                 <th class="p-4">Saves</th>
                 <th class="p-4">Shares</th>
@@ -154,11 +168,17 @@ defmodule GridMediaManagerWeb.PerformanceLive do
                 <td class="p-4">
                   {metric(row.exposure)}<span class="block text-xs text-base-content/50">{row.exposure_label}</span>
                 </td>
+                <td class="p-4">{metric(row.actions_per_thousand)}</td>
                 <td class="p-4">{metric(row.clicks)}</td>
                 <td class="p-4">{metric(row.saves)}</td>
                 <td class="p-4">{metric(row.shares)}</td>
                 <td class="p-4">{metric(row.comments)}</td>
-                <td class="p-4">{metric(row.watch_seconds)}{if(row.watch_seconds, do: "s")}</td>
+                <td class="p-4">
+                  {metric(row.watch_seconds)}{if(row.watch_seconds, do: "s")}
+                  <span :if={row.watch_ratio} class="block text-xs text-base-content/60">
+                    {round(row.watch_ratio * 100)}% of runtime
+                  </span>
+                </td>
               </tr>
             </tbody>
           </table>

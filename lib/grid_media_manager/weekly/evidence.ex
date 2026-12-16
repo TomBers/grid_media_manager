@@ -13,8 +13,6 @@ defmodule GridMediaManager.Weekly.Evidence do
   def defaults, do: @defaults
 
   def snapshot do
-    feedback = Performance.editorial_feedback()
-
     Map.new(Platforms.ids(), fn platform ->
       rows = Performance.results(platform)
 
@@ -22,36 +20,44 @@ defmodule GridMediaManager.Weekly.Evidence do
         rows
         |> Enum.group_by(&div(&1.sent_at.hour, 3))
         |> Enum.map(fn {bin, rs} ->
-          measured = Enum.reject(rs, &is_nil(&1.exposure))
+          measured = Enum.filter(rs, &is_number(&1.actions_per_thousand))
 
           %{
             utc_start_hour: bin * 3,
             sample_size: length(rs),
             median_exposure: median(Enum.map(measured, & &1.exposure)),
-            actions: Enum.sum(Enum.map(rs, &Performance.actions/1)),
+            measured_posts: length(measured),
+            engaged_posts: Enum.count(measured, &(&1.actions_per_thousand > 0)),
+            actions: Enum.sum(Enum.map(measured, &Performance.actions/1)),
             median_post_age_hours: median(Enum.map(rs, & &1.post_age_hours)),
             median_metric_age_hours: median(Enum.map(rs, & &1.metric_age_hours))
           }
         end)
         |> Enum.sort_by(& &1.utc_start_hour)
 
-      {platform, Map.put(feedback[platform], :time_bins, bins)}
+      {platform, Map.put(Performance.summarise(rows), :time_bins, bins)}
     end)
   end
 
-  # Prefer an observed window only when it has at least five posts and actual engagement.
+  # Prefer an observed window only when it has at least five measured posts and repeat engagement.
   def windows(evidence) do
     Map.new(@defaults, fn {platform, [default]} ->
       data = evidence[platform] || %{}
       bins = data["time_bins"] || data[:time_bins] || []
 
       eligible =
-        Enum.filter(bins, fn b -> field(b, :sample_size) >= 5 and field(b, :actions) > 0 end)
+        Enum.filter(bins, fn b ->
+          field(b, :measured_posts) >= 5 and field(b, :engaged_posts) >= 2
+        end)
 
       time =
-        case Enum.max_by(eligible, fn b -> field(b, :actions) / field(b, :sample_size) end, fn ->
-               nil
-             end) do
+        case Enum.max_by(
+               eligible,
+               fn b -> field(b, :engaged_posts) / field(b, :measured_posts) end,
+               fn ->
+                 nil
+               end
+             ) do
           nil ->
             default
 

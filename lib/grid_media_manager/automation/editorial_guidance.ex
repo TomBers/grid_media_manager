@@ -44,7 +44,8 @@ defmodule GridMediaManager.Automation.EditorialGuidance do
     Start with one scene someone can picture, one idea they can retell, and one question
     they can take into the grid. When a thinker or author is central, put their name on the
     opening visual and name them early in the copy. Use a familiar action or choice to make
-    the hook concrete. Show what changes within that same scene. Only then name the idea in
+    the hook concrete. Put the dilemma or surprising consequence on the first frame alongside
+    the name. Avoid a topic-only title. State the stakes even for viewers new to the story. Show what changes within that same scene. Only then name the idea in
     everyday language and end on a specific question the viewer can answer from the example.
     Make hypothetical scenes identifiable as such. Attribute the source's idea accurately
     and distinguish a modern application from a claim the thinker made.
@@ -161,7 +162,7 @@ defmodule GridMediaManager.Automation.EditorialGuidance do
     accidental duplicate content, keep video and text destinations distinct, and verify every
     returned Buffer post ID and final scheduled status. Before submission, verify the actual asset
     contract per channel: short-form video for TikTok/Instagram/YouTube, long copy plus cover and CTA
-    for LinkedIn/Facebook, and one quote or short section plus CTA for X. Re-check titles and copy
+    for LinkedIn/Facebook, and a cover, one quote or short section and CTA for X. Re-check titles and copy
     immediately before submission.
     """
   end
