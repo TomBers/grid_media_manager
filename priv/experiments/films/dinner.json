@@ -1,0 +1,27 @@
+{
+  "seconds": 29.8,
+  "transcript": [
+    "Everyone’s hungry. Nobody’s allowed to eat.",
+    "Someone’s still taking the photograph.",
+    "Guy Debord had a name for this kind of power. The spectacle.",
+    "His point goes further than spending too long looking at pictures.",
+    "An image can organise how we treat each other.",
+    "Pass the plate back. Move your hand. Smile again.",
+    "Suppose nobody ever sees the photo.",
+    "Has it already changed the dinner?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    5842483,
+    6289669,
+    6306030,
+    6554653,
+    7234077,
+    9509574
+  ],
+  "source_slug": "society-of-the-spectacle-guy-debord-e09883",
+  "node": "2",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "1681fc85d78657f4ce5c709f68c7bb1f374855f436c4c5e604b791389e8ae60b"
+}

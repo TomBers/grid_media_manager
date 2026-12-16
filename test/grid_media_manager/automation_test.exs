@@ -323,6 +323,22 @@ defmodule GridMediaManager.AutomationTest do
 
     assert Enum.all?(jobs, &is_nil(&1.draft.external_post_id))
 
+    assert {:error, :invalid_queue_times} =
+             Automation.queue_fill_plan(batch.id, ~D[2090-09-08], times: %{"youtube" => "22:00"})
+
+    assert {:ok, %{jobs: timed_jobs}} =
+             Automation.queue_fill_plan(batch.id, ~D[2090-09-08],
+               times: %{"youtube" => ~T[22:00:00]}
+             )
+
+    assert Enum.map(timed_jobs, & &1.draft.id) == Enum.map(jobs, & &1.draft.id)
+
+    assert Enum.find(timed_jobs, &(&1.platform == "youtube")).scheduled_for ==
+             ~U[2090-09-08 22:00:00Z]
+
+    assert Enum.reject(timed_jobs, &(&1.platform == "youtube")) ==
+             Enum.reject(jobs, &(&1.platform == "youtube"))
+
     assert {:ok, %{jobs: next_day_jobs}} = Automation.queue_fill_plan(batch.id, Date.utc_today())
 
     assert Enum.all?(

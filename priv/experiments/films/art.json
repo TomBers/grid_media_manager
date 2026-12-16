@@ -1,0 +1,26 @@
+{
+  "seconds": 27.7,
+  "transcript": [
+    "Can a painting be so bad it stops being art?",
+    "Imagine two critics in front of the same canvas.",
+    "One says it’s the worst painting in the building.",
+    "The other says it isn’t art at all.",
+    "They sound like they agree. But listen again.",
+    "The first critic has put it in the competition.",
+    "The second won’t let it enter.",
+    "If everything you hate gets excluded, how could there ever be bad art?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    5008996,
+    7986327,
+    8157139,
+    35499062,
+    38121201
+  ],
+  "source_slug": "can-anything-be-called-art-3382f0",
+  "node": "5",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "91ff86391c7f504d431a5b8f7e234749934735c4e7e1e4aa0f5f35d73582a169"
+}

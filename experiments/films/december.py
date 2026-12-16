@@ -1,0 +1,98 @@
+"""December video essays. Text between tildes shares one shot."""
+ESSAYS = {
+    "art": dict(work="AESTHETICS   /   THE GALLERY", author="THE GALLERY TEST",
+                headline="TOO BAD/TO BE ART?", portrait=(7986327, 2)),
+    "bread": dict(work="LEWIS MUMFORD   /   TIME", author="LEWIS MUMFORD ON TIME",
+                  headline="WHO OWNS/THE HOUR?", portrait=(30557958, 2)),
+    "memory": dict(work="IDENTITY   /   MEMORY FOR SALE", author="A THOUGHT EXPERIMENT",
+                   headline="SELL YOUR/FIRST DANCE?", portrait=(6381261, 2)),
+    "ruins": dict(work="AESTHETICS   /   THE SUBLIME", author="THE BEAUTY OF RUINS",
+                  headline="BEAUTIFUL/FOR WHOM?", portrait=(33633498, 1)),
+    "dinner": dict(work="GUY DEBORD   /   THE SPECTACLE", author="GUY DEBORD ON IMAGES",
+                   headline="WHO IS/DINNER FOR?", portrait=(6554653, 3),
+                   direction="Pronounce Guy Debord in French. Keep the dinner scene affectionate."),
+    "letter": dict(work="JACQUES DERRIDA   /   WRITING", author="JACQUES DERRIDA ON WORDS",
+                   headline="WHICH/TOMORROW?", portrait=(8172125, 3),
+                   direction="Pronounce Jacques Derrida in French. Let the word tomorrow carry a little tenderness."),
+}
+CUTS = {
+    "art": [
+        (7986327, .3, "Can a painting/be so bad~it stops/being art?", 0),
+        (35499062, .5, "Imagine two critics~in front of/the same canvas.", 0),
+        (8157139, 1, "One says it’s/the worst painting~in the building.", 0),
+        (5008996, .5, "The other says~it isn’t art/at all.", 0),
+        (38121201, .2, "They sound like/they agree.~But listen again.", 0),
+        (35499062, 4, "The first critic/has put it~in the competition.", 0),
+        (8157139, 6, "The second/won’t let it enter.", 0),
+        (5008996, 4, "If everything you/hate gets excluded,~how could there/ever be bad art?", 0),
+        (7986327, 5, "Question it./Edit the grid.", 2.8),
+    ],
+    "bread": [
+        (30557958, .1, "Who decides/when bread is ready?", 0),
+        (8233846, .8, "The baker presses/the dough.~It needs another/ten minutes.", 0),
+        (7594018, .1, "The clock says~the shift is over.", 0),
+        (6671560, 2, "Lewis Mumford saw/the clock~as a key machine/of industrial life.", 0),
+        (7965211, .5, "Watch what happens~when you start/buying time.", 0),
+        (30557961, 2, "You hired a baker/to make bread.~Now you’ve bought/eight hours.", 0),
+        (8233846, 6, "A fixed shift/can protect the baker~from an endless day.", 0),
+        (30557958, 2, "So who gets/the last word~when the dough/runs late?", 0),
+        (7965211, 5, "Question it./Edit the grid.", 2.8),
+    ],
+    "memory": [
+        (6381261, .25, "Would you sell/the memory~of your first dance?", 0),
+        (26761228, 1, "Imagine the money~would keep you both/in your home.", 0),
+        (26028171, .3, "You’d still know/you got married.", 0),
+        (26761228, 7, "You’d lose/the feeling~of your partner/stepping on your foot.", 0),
+        (8861606, .5, "The buyer would/remember it~from inside/your skin.", 0),
+        (6613938, .1, "You say it’s/yours to sell.", 0),
+        (38789153, .3, "Your partner says~they never agreed/to dance with a stranger.", 0),
+        (6381261, 4, "Who gets to sell/a memory~that took two people/to make?", 0),
+        (26761228, 11, "Question it./Edit the grid.", 2.8),
+    ],
+    "ruins": [
+        (33633498, .1, "This window/is beautiful.", 0),
+        (40919571, .2, "Would you still/think so~if it were yours?", 0),
+        (31943739, 2, "Through a camera,~the ivy looks like/nature coming home.", 0),
+        (35223028, .2, "Imagine coming back~to find it growing/through your kitchen.", 0),
+        (10584958, .2, "Philosophers use/the word sublime~for a strange mix/of awe and fear.", 0),
+        (40919571, 3, "A photograph/lets you feel both~from a safe distance.", 0),
+        (33633498, .1, "Look at that/window again.", 0),
+        (31943739, 7, "How much of/its beauty~depends on being able/to walk away?", 0),
+        (19948252, 2, "Question it./Edit the grid.", 2.8),
+    ],
+    "dinner": [
+        (6554653, .1, "Everyone’s hungry.~Nobody’s allowed/to eat.", 0),
+        (7234077, .2, "Someone’s still/taking the photograph.", 0),
+        (5842483, .1, "Guy Debord had/a name for this~kind of power.~The spectacle.", 0),
+        (6289669, 2, "His point goes/further~than spending too long/looking at pictures.", 0),
+        (9509574, 1, "An image can/organise~how we treat/each other.", 0),
+        (7234077, 5, "Pass the plate back.~Move your hand.~Smile again.", 0),
+        (6306030, .25, "Suppose nobody/ever sees the photo.", 0),
+        (6554653, 6, "Has it already/changed~the dinner?", 0),
+        (6289669, 10, "Question it./Edit the grid.", 2.8),
+    ],
+    "letter": [
+        (8172125, .5, "You find a card~in an old book.", 0),
+        (8706230, .1, "It says,~“I’ll see you/tomorrow.”", 0),
+        (27613480, .25, "There’s no date.~No signature.", 0),
+        (6149006, 1, "You understand/every word.~So which day/is tomorrow?", 0),
+        (5848509, .1, "Jacques Derrida noticed~something strange/about writing.", 0),
+        (6148925, 2, "It works even when/the writer~is no longer there/to explain it.", 0),
+        (8706230, 4, "That same freedom~lets the words escape/their original setting.", 0),
+        (8172125, 6, "Can you understand/a promise~without knowing/when it falls due?", 0),
+        (27613480, 2, "Question it./Edit the grid.", 2.8),
+    ],
+}
+
+ESSAYS["art"].update(source_slug="can-anything-be-called-art-3382f0", node="5",
+                     shot_starts=[0, 3.85, 6.9, 9.6, 12.1, 15.3, 17.67, 19.5])
+ESSAYS["bread"].update(source_slug="clocks-philosophical-perspective-1a79a6", node="2",
+                       shot_starts=[0, 1.9, 5.1, 7.13, 10.75, 13.39, 16.93, 20])
+ESSAYS["memory"].update(source_slug="imagine-a-world-where-memories-could-be-physically-2cf5e3", node="2",
+                        shot_starts=[0, 3.38, 6.45, 8.67, 11.82, 15.13, 17.28, 21])
+ESSAYS["ruins"].update(source_slug="what-role-does-the-aesthetic-of-decay-play-in-ou-37f675", node="2",
+                       shot_starts=[0, 2.5, 5.46, 9.3, 13.6, 19.18, 22.6, 24.4])
+ESSAYS["dinner"].update(source_slug="society-of-the-spectacle-guy-debord-e09883", node="2",
+                        shot_starts=[0, 3, 5.4, 9.95, 14, 17.26, 21.54, 24])
+ESSAYS["letter"].update(source_slug="derridas-notion-of-iterability-289e30", node="2",
+                        shot_starts=[0, 2.3, 4.6, 7.2, 11.18, 14.2, 18, 21.95])

@@ -326,8 +326,11 @@ defmodule GridMediaManager.Automation do
   def schedule_batch(_batch_id, _start_date, _opts), do: {:error, :invalid_options}
 
   @doc "Previews only the vacancies in live queues, using reviewed packages and channel-specific UTC test windows."
-  def queue_fill_plan(batch_id, start_date) do
-    with %EditorialBatch{} = batch <- get_batch(batch_id),
+  def queue_fill_plan(batch_id, start_date, opts \\ []) do
+    times = Keyword.get(opts, :times, %{})
+
+    with :ok <- validate_queue_times(times),
+         %EditorialBatch{} = batch <- get_batch(batch_id),
          {:ok, start_date} <- parse_start_date(start_date),
          {:ok, jobs} <- publishing_jobs(batch, start_date, []),
          {:ok, queue} <- Buffer.queue_snapshot(Platforms.ids()) do
@@ -365,6 +368,19 @@ defmodule GridMediaManager.Automation do
             start_date: start_date
           )
           |> Enum.take(channel.vacancies)
+          |> Enum.map(fn job ->
+            # For comparisons, preserve the previous cohort's hour on each free UTC day.
+            case Map.fetch(times, platform) do
+              {:ok, %Time{} = time} ->
+                %{
+                  job
+                  | scheduled_for: scheduled_datetime(DateTime.to_date(job.scheduled_for), time)
+                }
+
+              :error ->
+                job
+            end
+          end)
         end)
 
       reviewed? =
@@ -396,9 +412,16 @@ defmodule GridMediaManager.Automation do
     end
   end
 
+  defp validate_queue_times(times) do
+    if is_map(times) and
+         Enum.all?(times, fn {platform, time} ->
+           platform in Platforms.ids() and match?(%Time{}, time)
+         end), do: :ok, else: {:error, :invalid_queue_times}
+  end
+
   @doc "Fills available Buffer slots without changing posts already queued."
-  def fill_queues(batch_id, start_date) do
-    with {:ok, %{jobs: jobs}} <- queue_fill_plan(batch_id, start_date) do
+  def fill_queues(batch_id, start_date, opts \\ []) do
+    with {:ok, %{jobs: jobs}} <- queue_fill_plan(batch_id, start_date, opts) do
       schedule_publishing_jobs(jobs, 1)
     end
   end
@@ -568,7 +591,8 @@ defmodule GridMediaManager.Automation do
                Map.take(asset.metadata || %{}, [
                  "slides",
                  "selected_slide_indexes",
-                 "render_signature"
+                 "render_signature",
+                 "video_essay"
                ])}
             )
           )

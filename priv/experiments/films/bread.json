@@ -1,0 +1,27 @@
+{
+  "seconds": 26.6,
+  "transcript": [
+    "Who decides when bread is ready?",
+    "The baker presses the dough. It needs another ten minutes.",
+    "The clock says the shift is over.",
+    "Lewis Mumford saw the clock as a key machine of industrial life.",
+    "Watch what happens when you start buying time.",
+    "You hired a baker to make bread. Now you’ve bought eight hours.",
+    "A fixed shift can protect the baker from an endless day.",
+    "So who gets the last word when the dough runs late?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    6671560,
+    7594018,
+    7965211,
+    8233846,
+    30557958,
+    30557961
+  ],
+  "source_slug": "clocks-philosophical-perspective-1a79a6",
+  "node": "2",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "faac451a790d4235c26dfc73ac5dfa9868597ded8e91e99e8d3665e4dbca37de"
+}

@@ -1,10 +1,16 @@
 # Philosophy in a minute
 
-[Watch the video essays in Studio](http://localhost:4001/experiments/essays). This series continues the approach of the Borges B cut. Both episodes use monochrome moving footage, bold captions with a lime accent, British English narration and an original score. Choose an opening frame that makes the dilemma personal. Let a change in the images or their meaning do part of the reasoning. Finish with a question the viewer can argue with.
+[Watch the video essays in Studio](http://localhost:4001/experiments/essays). This series continues the approach of the Borges B cut. The episodes use monochrome moving footage, bold captions with a lime accent, British English narration and an original score. Choose an opening frame that makes the dilemma personal. Let a change in the images or their meaning do part of the reasoning. Finish with a question the viewer can argue with.
 
 **02 · Just a waiter?** The [RationalGrid discussion of Sartre’s waiter](https://rationalgrid.ai/g/in-being-and-nothingness-why-is-sartres-waiter-i-afdd57?node=2) distinguishes the facts of a situation from the possibilities still open to a person. Replay the same action with two invented inner monologues, then ask what the observer can actually know. The words about rent are imagined for this film.
 
 **01 · Truth by accident.** See cut B below. The point of comparison is what makes a true statement good evidence.
+
+## December release
+
+The [December comparison](../../docs/december-2026-video-test.md) links to the six scheduled masters. The scripts and cut timings are in [december.py](december.py). Render them with the final command below by replacing `waiter` with `art bread memory ruins dinner letter`. The saved recordings let you rebuild without another speech request. The six receipts together imply about $0.067 for narration at the rates below.
+
+To prepare a new release, set `source_slug` and `node` on the essay. Render and review the finished movie, including its first frame and disclosure. In Studio, prepare a fresh campaign video and matching captions for that answer. After saving the storyboard, use `GridMediaManager.Promotion.VideoEssay.attach(asset_id, name)` before approval or upload. The name is the file stem. The attachment verifies the master, records the source, transcript, duration and digest, and saves a copy under the artifact root. Review the resulting `/media-assets/ID/artifact.mp4` and follow the [publishing runbook](../../FUTURE_SESSION_GUIDANCE.md#operational-runbook-for-a-live-publishing-session). Rendering and attaching alone never schedule a post.
 
 ## Series voice
 
@@ -53,7 +59,7 @@ Watch the openings muted, then play each once with sound. Ask viewers to recount
 
 ## Rebuilding the films
 
-Run from the project root on macOS with FFmpeg including libx264, uv and the system fonts listed in `picture.py`. The optional fetch step uses the project's Req client, checks SHA-256 digests and caches roughly 530 MB in ignored `tmp/film`. It needs no API key. Only source files and model weights are downloaded. Kokoro narration and editing run locally. The default Sartre mix uses the saved lossless performance.
+Run from the project root on macOS with FFmpeg including libx264, uv and the system fonts listed in `picture.py`. The optional fetch step uses the project's Req client, checks SHA-256 digests and caches roughly 860 MB in ignored `tmp/film`. It needs no API key. Only source files and model weights are downloaded. Kokoro narration and editing run locally. The default Sartre mix uses the saved lossless performance.
 
 ```sh
 mix run --no-start experiments/films/fetch.exs

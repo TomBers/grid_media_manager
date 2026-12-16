@@ -1,0 +1,27 @@
+{
+  "seconds": 29.7,
+  "transcript": [
+    "You find a card in an old book.",
+    "It says, “I’ll see you tomorrow.”",
+    "There’s no date. No signature.",
+    "You understand every word. So which day is tomorrow?",
+    "Jacques Derrida noticed something strange about writing.",
+    "It works even when the writer is no longer there to explain it.",
+    "That same freedom lets the words escape their original setting.",
+    "Can you understand a promise without knowing when it falls due?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    5848509,
+    6148925,
+    6149006,
+    8172125,
+    8706230,
+    27613480
+  ],
+  "source_slug": "derridas-notion-of-iterability-289e30",
+  "node": "2",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "f718c8482d6d6e4b584daa1617a153407f1d558e203eb0750b4bf13cdf2c375f"
+}

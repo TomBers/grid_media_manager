@@ -1,0 +1,27 @@
+{
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "usage": {
+    "input_token_details": {
+      "audio_tokens": 160,
+      "cached_tokens": 128,
+      "cached_tokens_details": {
+        "audio_tokens": 128,
+        "image_tokens": 0,
+        "text_tokens": 0
+      },
+      "image_tokens": 0,
+      "text_tokens": 193
+    },
+    "input_tokens": 353,
+    "output_token_details": {
+      "audio_tokens": 477,
+      "reasoning_tokens": 103,
+      "text_tokens": 223
+    },
+    "output_tokens": 700,
+    "total_tokens": 1053
+  },
+  "request_sha256": "d0a4f1aabbf57a4d21f3b1f9db5db94433158de4f6d1e25385f94596d0089858",
+  "audio_sha256": "0204982465f3d02fcee5d6e4fb2ee07b911b9904fbe74ce6f803f17dc2176e53"
+}

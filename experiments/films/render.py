@@ -131,12 +131,6 @@ def render(cut, local=False):
     print(cut, [(round(c["start"]/FPS, 2), c["parts"][0]) for c in timeline], flush=True)
     with ThreadPoolExecutor(2) as pool:
         clips = list(pool.map(shot, timeline))
-    manifest = WORK / (cut + ".txt")
-    manifest.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
-    audio = mix(cut, timeline, performance)
-    ff("-f", "concat", "-safe", 0, "-i", manifest, "-i", audio, "-c:v", "copy",
-       "-af", "loudnorm=I=-16:LRA=8:TP=-1.7", "-ar", 48000, "-c:a", "aac",
-       "-b:a", "160k", "-movflags", "+faststart", OUT / f"{cut}.mp4")
     portrait = ESSAYS[cut]["portrait"] if cut in ESSAYS else (7198937, 2.65)
     if isinstance(portrait, str):
         thumb = WORK / portrait
@@ -145,9 +139,33 @@ def render(cut, local=False):
         thumb = WORK / f"{cut}-cover.png"
         ff("-ss", offset, "-i", WORK / f"{source}.mp4", "-frames:v", 1, thumb)
     make_poster(cut, thumb, OUT / f"{cut}.jpg")
+    release = performance and ESSAYS[cut].get("source_slug")
+    delay = ""
+    if release:
+        # Embed a poster for channels that select the first frame as the cover.
+        if sum(c["count"] for c in timeline) > 44 * FPS:
+            raise ValueError("Allow one second for the embedded cover")
+        cover = WORK / f"{cut}-intro.mp4"
+        ff("-loop", 1, "-framerate", FPS, "-i", OUT / f"{cut}.jpg",
+           "-vf", "scale=1080:1920:out_color_matrix=bt709,setsar=1", "-frames:v", FPS,
+           "-pix_fmt", "yuv420p", "-c:v", "libx264", "-color_primaries", "bt709",
+           "-color_trc", "bt709", "-colorspace", "bt709", "-preset", "veryfast", "-crf", 20, cover)
+        clips.insert(0, cover)
+        delay = "adelay=1000:all=1,"
+    manifest = WORK / (cut + ".txt")
+    manifest.write_text("".join(f"file '{clip.name}'\n" for clip in clips))
+    audio = mix(cut, timeline, performance)
+    ff("-f", "concat", "-safe", 0, "-i", manifest, "-i", audio, "-c:v", "copy",
+       "-af", delay + "loudnorm=I=-16:LRA=8:TP=-1.7", "-ar", 48000, "-c:a", "aac",
+       "-b:a", "160k", "-movflags", "+faststart", OUT / f"{cut}.mp4")
     data = {"seconds": round(sum(c["count"] for c in timeline)/FPS, 1),
             "transcript": [" ".join(c["parts"]).replace("/", " ") for c in timeline],
             "footage": sorted(set(c["source"] for c in timeline if isinstance(c["source"], int)))}
+    if release:
+        receipt = json.loads(Path(performance).with_suffix(".json").read_text())
+        data.update(source_slug=release, node=ESSAYS[cut]["node"], seconds=round(data["seconds"] + 1, 1),
+                    model=receipt["model"], voice=receipt["voice"],
+                    sha256=sha256((OUT / f"{cut}.mp4").read_bytes()).hexdigest())
     (OUT / f"{cut}.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 

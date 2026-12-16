@@ -68,3 +68,8 @@ CUTS = {
         (11384843, 7.0, "Question it./Edit the grid.", 2.8),
     ]
 }
+
+# Series episodes share the same print treatment and narration preset.
+import december
+ESSAYS.update(december.ESSAYS)
+CUTS.update(december.CUTS)

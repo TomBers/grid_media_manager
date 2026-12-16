@@ -1,0 +1,27 @@
+{
+  "seconds": 27.8,
+  "transcript": [
+    "Would you sell the memory of your first dance?",
+    "Imagine the money would keep you both in your home.",
+    "You’d still know you got married.",
+    "You’d lose the feeling of your partner stepping on your foot.",
+    "The buyer would remember it from inside your skin.",
+    "You say it’s yours to sell.",
+    "Your partner says they never agreed to dance with a stranger.",
+    "Who gets to sell a memory that took two people to make?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    6381261,
+    6613938,
+    8861606,
+    26028171,
+    26761228,
+    38789153
+  ],
+  "source_slug": "imagine-a-world-where-memories-could-be-physically-2cf5e3",
+  "node": "2",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "1a846b7e5f884882883937afc4d838765ef6c0b8a58faa50d3527516ffed87d6"
+}

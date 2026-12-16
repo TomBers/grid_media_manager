@@ -1,0 +1,27 @@
+{
+  "seconds": 32.1,
+  "transcript": [
+    "This window is beautiful.",
+    "Would you still think so if it were yours?",
+    "Through a camera, the ivy looks like nature coming home.",
+    "Imagine coming back to find it growing through your kitchen.",
+    "Philosophers use the word sublime for a strange mix of awe and fear.",
+    "A photograph lets you feel both from a safe distance.",
+    "Look at that window again.",
+    "How much of its beauty depends on being able to walk away?",
+    "Question it. Edit the grid."
+  ],
+  "footage": [
+    10584958,
+    19948252,
+    31943739,
+    33633498,
+    35223028,
+    40919571
+  ],
+  "source_slug": "what-role-does-the-aesthetic-of-decay-play-in-ou-37f675",
+  "node": "2",
+  "model": "gpt-realtime-2.1-mini",
+  "voice": "cedar",
+  "sha256": "70db15136111de8bda5315fbb667b351ce14290da703ef7e34c6d01f1151c951"
+}

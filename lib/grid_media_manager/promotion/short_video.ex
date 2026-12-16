@@ -52,6 +52,12 @@ defmodule GridMediaManager.Promotion.ShortVideo do
       )
   end
 
+  def validate_asset(
+        %GridMediaManager.Campaigns.MediaAsset{metadata: %{"video_essay" => _}} = asset
+      ) do
+    with {:ok, _} <- GridMediaManager.Promotion.VideoEssay.verified_path(asset), do: :ok
+  end
+
   def validate_asset(%{mime_type: "video/mp4", metadata: metadata}) do
     slides = Map.get(metadata || %{}, "slides", [])
 

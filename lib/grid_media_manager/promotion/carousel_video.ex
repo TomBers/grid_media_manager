@@ -117,6 +117,12 @@ defmodule GridMediaManager.Promotion.CarouselVideo do
     end)
   end
 
+  def asset_duration_seconds(
+        %MediaAsset{metadata: %{"video_essay" => %{"seconds" => seconds}}},
+        _indexes
+      ),
+      do: seconds
+
   def asset_duration_seconds(%MediaAsset{metadata: metadata}, indexes) when is_list(indexes) do
     (metadata || %{})
     |> Map.get("slides", [])
@@ -127,6 +133,9 @@ defmodule GridMediaManager.Promotion.CarouselVideo do
   @doc """
   Encodes finished client artifacts without changing their visual content.
   """
+  def render_artifacts(%MediaAsset{metadata: %{"video_essay" => _}} = asset, _indexes),
+    do: GridMediaManager.Promotion.VideoEssay.verified_path(asset)
+
   def render_artifacts(%MediaAsset{} = asset, indexes) when is_list(indexes) and indexes != [] do
     artifacts = Enum.map(indexes, &ArtifactStore.artifact(asset, &1))
 
