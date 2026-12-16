@@ -18,8 +18,8 @@ defmodule GridMediaManager.Automation.EditorialGuidance do
 
   def story_selection do
     """
-    Build a coherent audience journey: a strong human question or claim, enough context to
-    understand it, two or three explanatory beats, and a memorable implication or open question.
+    #{scene_first()}
+
     Use human questions as hooks, human highlights as high-signal quotations, and AI answers as
     explanatory material. Never present an AI answer as a human quotation.
 
@@ -39,16 +39,34 @@ defmodule GridMediaManager.Automation.EditorialGuidance do
     """
   end
 
+  def scene_first do
+    """
+    Start with one scene someone can picture, one idea they can retell, and one question
+    they can take into the grid. When a thinker or author is central, put their name on the
+    opening visual and name them early in the copy. Use a familiar action or choice to make
+    the hook concrete. Put the dilemma or surprising consequence on the first frame alongside
+    the name. Avoid a topic-only title. State the stakes even for viewers new to the story. Show what changes within that same scene. Only then name the idea in
+    everyday language and end on a specific question the viewer can answer from the example.
+    Make hypothetical scenes identifiable as such. Attribute the source's idea accurately
+    and distinguish a modern application from a claim the thinker made.
+
+    Each short must be understandable on mute and without its caption or source grid.
+    Each caption must also explain the same example on its own. Longer posts may develop
+    a qualification or objection within that example. Approve a draft only if a reader can
+    say what changed and why it matters after one pass.
+    """
+  end
+
   def audience_conversion do
     """
     Every package exists to earn a qualified visit to RationalGrid.ai. Give the audience one
-    satisfying insight, then leave a genuine curiosity gap that the linked grid can resolve with
-    evidence, competing interpretations, or connected questions. Never use vague engagement bait.
+    satisfying insight, then invite the audience to question or edit the idea in the linked grid.
+    Never use vague engagement bait.
 
     Select the strongest standalone visual moment for text channels and identify its role:
     provocative question, key quotation, evidence highlight, or topic cover. It must remain clear
-    without the caption. The caption and final visual should promise the specific additional value
-    available on RationalGrid.ai rather than merely saying “learn more”.
+    without the caption. Make the question specific to the story and use the closing visual to
+    show that the reader can participate.
     """
   end
 
@@ -144,7 +162,7 @@ defmodule GridMediaManager.Automation.EditorialGuidance do
     accidental duplicate content, keep video and text destinations distinct, and verify every
     returned Buffer post ID and final scheduled status. Before submission, verify the actual asset
     contract per channel: short-form video for TikTok/Instagram/YouTube, long copy plus cover and CTA
-    for LinkedIn/Facebook, and one quote or short section plus CTA for X. Re-check titles and copy
+    for LinkedIn/Facebook, and a cover, one quote or short section and CTA for X. Re-check titles and copy
     immediately before submission.
     """
   end

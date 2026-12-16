@@ -2,6 +2,8 @@
 
 A Phoenix LiveView workflow for turning RationalGrid source text into editable social media packages.
 
+Use the [RationalGrid posting guidance](docs/posting-guidance.md) to plan, write, and review posts. The [publishing runbook](FUTURE_SESSION_GUIDANCE.md) covers production and recovery.
+
 ## Product flow
 
 1. Find or import a RationalGrid grid.
@@ -13,7 +15,7 @@ A Phoenix LiveView workflow for turning RationalGrid source text into editable s
 
 The browser canvas is the only visual renderer. Phoenix plans and persists editable text, style choices, and slide order; it does not contain an SVG or server-side card renderer. For short-form video, FFmpeg packages the exact saved PNG frames into an MP4 without recreating their layout.
 
-Generated videos include `priv/static/sounds/rationalgrid_theme.mp4` as an AAC soundtrack at 65% volume, looping to the selected frame duration with a short fade-in and a 1.5-second fade-out. The soundtrack content is part of the export cache key, so replacing the theme regenerates exports. A missing or unreadable theme stops export rather than silently producing a mute video. Editorial planning prefers a relevant photographic front cover, with text-only covers reserved for cases where an image would be misleading or generic.
+Generated videos include `priv/static/sounds/rationalgrid_theme.mp4` as an AAC soundtrack at 65% volume, looping to the selected frame duration with a short fade-in and a 1.5-second fade-out. The soundtrack content is part of the export cache key, so replacing the theme regenerates exports. A missing or unreadable theme stops export rather than silently producing a mute video.
 
 ## Development
 
@@ -77,22 +79,21 @@ Buffer needs durable public HTTPS media, so production scheduling normally also 
 
 ## Engagement and results
 
-`/results` stores the latest Buffer metrics matched by platform and external post ID to studio drafts. Refresh is read-only at Buffer. An explicit `sent` response reconciles a scheduled draft to published without deleting its media. Refreshes replace cumulative counters; they never add them together. Missing metrics remain unavailable. The table compares posts aged 72 hours to 90 days within a channel; totals are cumulative, not controlled experiments or equal-age comparisons. Buffer's metrics API is experimental.
+`/results` stores the latest Buffer metrics matched by platform and external post ID to studio drafts. Opening Results refreshes data older than six hours. Refresh is read-only at Buffer. An explicit `sent` response reconciles a scheduled draft to published without deleting its media. Refreshes replace cumulative counters; they never add them together. Missing metrics remain unavailable. The table compares posts aged 72 hours to 90 days within a channel; totals are cumulative, not controlled experiments or equal-age comparisons. The table ranks measured actions per 1,000 impressions or views. The editor receives coverage counts and watch time relative to video duration where available. Zero exposure and unavailable action data are excluded from comparisons. Average watch time can exceed runtime with repeat viewing. Buffer's metrics API is experimental.
 
 New captions tag RationalGrid links with `utm_source`, `utm_medium=social`, `utm_campaign=grid-ID` and `utm_content=asset-ID-angle`, preserving deep-link parameters and fragments. Measuring website visits or conversions still requires analytics on RationalGrid. Shorts descriptions explicitly identify their reference URL as non-clickable.
 
-Autopilot refreshes metrics when the last successful matched-post sync is over six hours old, then includes channel-specific examples with clicks, saves, shares or comments in topic selection. These are weak editorial signals; small samples do not establish a winning topic or time.
+Autopilot refreshes metrics when the last successful matched-post sync is over six hours old, then includes channel-specific examples with clicks, saves, shares or comments in topic selection.
 
-New planned videos carry three concise `video_script` beats. Publishing checks the selected sequence for 4–6 frames, at most 25 visible words per non-CTA frame, and at most 45 seconds. Text reading time is preserved; a concise opening has a three-second minimum. Dense manually selected source excerpts remain editable and receive a pacing warning rather than being silently truncated. The original source is unchanged.
-
-`Automation.queue_fill_plan/2` previews available slots; `Automation.fill_queues/2` submits them. It respects the ten-post limit per channel, existing queue dates, explicit draft approval or current Editor approval, media readiness, copy limits and pacing. Re-running skips drafts already scheduled or published. Slots now use two daily windows, including weekends: UK local time and US Eastern local time. X/Facebook use 09:00 in each market; LinkedIn 10:00; Instagram UK 12:00 / US 18:00; TikTok 18:00; YouTube 16:00. These are test windows, not established account optima or geographic delivery targeting. A plan can set `selection_details["audience_market"]` to `"uk"` or `"us"` to keep its content in the matching window; unlabelled plans can use either. One existing post occupies the nearest window on its UTC date; two or more block that date. Existing posts are never moved. Queue filling starts no earlier than the next UTC day, avoiding additions to posts already sent today (which the queue snapshot does not include). Daytime slots follow the current UK and US daylight-saving rules (2007 onwards), including their different transition weeks. The rules are explicit in `Social.PostingSchedule`; review them if legislation changes, or adopt an IANA database when adding other regions.
+`Automation.queue_fill_plan/2` previews available slots and `Automation.fill_queues/2` submits them. Both use the [scheduling rules in the posting guide](docs/posting-guidance.md#review-and-schedule). A queue fill requires explicit draft approval or current Editor approval. Re-running skips drafts already scheduled or published. A plan can set `selection_details["audience_market"]` to `"uk"` or `"us"` to use that market’s local time. Unlabelled plans use the earliest available window. Queue filling starts no earlier than the next UTC day because the queue snapshot excludes posts sent today. `Social.PostingSchedule` implements the UK and US daylight-saving rules, including their different transition weeks.
 
 ## Performance-informed explorations
 
 Open `/explorations` (the **Explore** navigation link) and connect RationalGrid. The
 studio registers an OAuth public client against `https://rationalgrid.ai`, uses
 S256 PKCE, validates state and issuer, and requests `grids:create`, `grids:read`,
-and `grids:append`. This standalone app has one shared studio connection, protected
+`grids:append`, and `grids:visibility`. Choose **Reauthorize** on the Explore page to
+update an existing connection. This standalone app has one shared studio connection, protected
 by the existing studio access control; it does not provide separate user accounts.
 Tokens are encrypted at rest with the endpoint secret key, and rotating refreshes
 are serialized with a database lock. Keep `SECRET_KEY_BASE` stable across deployments.
@@ -135,9 +136,15 @@ disabled in test; run the complete suite using `mix precommit`.
 Open **Weekly desk** (`/weekly`) and choose the editorial direction and a date range
 of up to seven days. **Prepare the weekly run** first refreshes account evidence and
 checks actual queue vacancies. Full queues finish without generating new grids.
-Otherwise the run creates at most ten distinct sources, serialises explorations,
+Otherwise the run prefers suitable public grids from the live promotion index that have not
+already been imported. It checks public access before importing the exact grid through MCP.
+A failed or empty catalogue request falls back to the local index. Where the catalogue
+does not fit the brief, the run commissions new questions. It serialises new explorations,
 plans the exact imported campaigns, and generates all six captions, an idea card,
-a cover brief and three video beats in one structured model call per story.
+a cover brief and three video beats in one structured model call per story. The editor chooses
+a destination from the available answers. The weekly review shows the saved captions with
+their final links and lets you open the selected passage. X receives a cover, an idea and a
+participation card. LinkedIn and Facebook receive the cover and participation card.
 
 Progress lives in `weekly_runs`, `weekly_stories` and `weekly_deliveries`, not temporary
 scripts. The supervised worker uses database leases and a two-minute step limit.
@@ -163,7 +170,9 @@ post ID, text and scheduled time in the live queues.
 The workflow protects existing queued posts and dates outside the selected range. Timing
 is based on channel-specific cumulative observations, including sample sizes, post ages,
 metric freshness, and weaker examples. It is an experiment, not a causal timing model.
-The existing Results view remains the place to assess subsequent performance; equal-age
+A weekly time window needs at least five posts with measured actions and positive exposure,
+including at least two posts with engagement. Eligible windows are ranked by the proportion
+of posts with engagement. Otherwise the default window is used. The existing Results view remains the place to assess subsequent performance; equal-age
 historical metric snapshots are a separate future improvement.
 
 Apply migrations with `mix ecto.migrate` before starting the worker. Tests disable it with

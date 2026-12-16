@@ -1,8 +1,6 @@
-# Automatic Post Asset Generation
+# Automatic post generation and publishing runbook
 
-This guide covers the pipeline that turns RationalGrid source material into generated post drafts and finished media assets. Buffer scheduling, queue mutation, publishing calendars, and deletion of existing posts are out of scope; a small read-only Buffer feedback stage is included only to inform generation volume and themes.
-
-Buffer can still provide a small, read-only feedback signal before asset generation. It determines how many packages are useful and which themes deserve consideration; it does not own asset composition or mutate a queue during this DAG.
+This runbook covers generation, rendering, scheduling, and recovery. Use the [RationalGrid posting guidance](docs/posting-guidance.md) for editorial decisions and review. The generation pipeline reads Buffer for available slots and performance evidence. Scheduling runs separately after review.
 
 ## Optional stage 0: Buffer queue and performance feedback
 
@@ -21,13 +19,7 @@ platforms = GridMediaManager.Social.Platforms.ids()
 {:ok, queue} = GridMediaManager.Social.Buffer.queue_snapshot(platforms)
 ```
 
-The result is keyed by platform and includes `channel_id`, normalized `posts`, `scheduled_count`, and `vacancies`. It applies the project limit of ten queued posts per channel:
-
-```text
-vacancies[channel] = max(10 - scheduled_count[channel], 0)
-```
-
-For a package intended for all six destinations, the safe generation count is bounded by the smallest vacancy. For destination-specific generation, use the vacancy of only the channels served by that format. A full channel is not permission to delete, replace, or duplicate anything; it simply contributes zero available slots.
+The result is keyed by platform and includes `channel_id`, normalized `posts`, `scheduled_count`, and `vacancies`. For a package intended for all six destinations, the generation count is bounded by the smallest vacancy. For destination-specific generation, use the vacancy of the channels served by that format.
 
 Fetch recent `sent` posts with `dueAt`, `text`, `channelId`, and `metrics` once for the same channels, normally over a 60–90 day window:
 
@@ -42,7 +34,7 @@ since = DateTime.add(until, -90 * 86_400, :second)
   )
 ```
 
-The function follows cursor pagination and rejects windows longer than Buffer's documented 365-day maximum. Buffer exposes normalized per-post metrics, but available metric names differ by network, so rank content within each channel rather than comparing raw impressions or reactions across platforms. Record sample sizes and avoid treating one unusually successful post as a durable trend.
+The function follows cursor pagination and rejects windows longer than Buffer's documented 365-day maximum. Buffer exposes normalized per-post metrics, with different metric names available on each network.
 
 Derive a compact read-only editorial brief:
 
@@ -56,7 +48,7 @@ Derive a compact read-only editorial brief:
 }
 ```
 
-Use `vacancies` to choose the requested batch count and use the strongest well-supported themes to construct the `theme` passed to `Automation.create_autopilot_batch/2`. Keep `best_windows` as scheduling metadata for a later publishing stage; it must not alter slides, rendering, or artifact identity. Preserve some exploration instead of generating only historically successful subjects.
+Use `vacancies` to choose the requested batch count. Pass the topic brief as `theme` to `Automation.create_autopilot_batch/2`. Keep `best_windows` as scheduling metadata. It must not alter slides, rendering, or artifact identity.
 
 Both snapshot functions are read-only and use the existing `Req` client. They require every requested platform to have credentials and a channel ID. Configure `organization_id` for a shared Buffer organization or `text_organization_id` and `video_organization_id` for separate accounts. If omitted, the client discovers the organization only when that authenticated account has exactly one; multiple organizations return an explicit ambiguity error.
 
@@ -173,6 +165,8 @@ For each chosen campaign, `Automation.run_batch/2` performs:
 
 The plan's `selected_keys` order is significant and must survive every later stage.
 
+Review selected material against the [story guidance](docs/posting-guidance.md#show-the-scene-explain-the-idea-ask-one-question).
+
 ### 3. Generate the complete package
 
 Call only `Automation.generate_batch_assets(batch_or_id, opts)` for a complete run. It plans pending batches, processes plans with bounded concurrency, and internally delegates each planned item through `Automation.generate_plan_package/1`:
@@ -194,9 +188,9 @@ The orchestrator accepts a module implementing `GridMediaManager.Automation.Rend
 
 | Format | Canonical generator |
 | --- | --- |
-| `long_form` | `Campaigns.generate_long_form_post/3`; LinkedIn and Facebook only; long copy with cover image and fixed CTA image |
-| `x_post` | `Campaigns.generate_x_post/3`; X only; cover image, one selected quote or short section, and the fixed CTA image |
-| `story_video` | `Campaigns.generate_story_video/3`; TikTok, Instagram, and YouTube only; short-form vertical video |
+| `long_form` | `Campaigns.generate_long_form_post/3` |
+| `x_post` | `Campaigns.generate_x_post/3` |
+| `story_video` | `Campaigns.generate_story_video/3` |
 | `portrait` | `Campaigns.generate_curated_carousel/3`; guided/manual flows only |
 | `combined_carousel` | `Campaigns.generate_curated_carousel_bundle/3`, then `Campaigns.generate_curated_carousel_video/2`; guided/manual flows only |
 
@@ -204,34 +198,11 @@ These calls upsert `MediaAsset` rows and automatically create or refresh determi
 
 ### 4. Build one canonical slide sequence
 
-Each destination has an explicit shape:
-
-```text
-LinkedIn / Facebook: thumbnail-ready cover → fixed CTA image
-                         + long-form platform copy
-
-X: thumbnail-ready cover → selected quote or short section → fixed CTA image
-
-TikTok / Instagram / YouTube: thumbnail-ready cover
-                               → one or more concise editorial cards
-                               → fixed CTA
-                               → short-form vertical video
-```
+Use the [channel package definitions](docs/posting-guidance.md#adapt-the-package-to-each-channel) for the frame order, copy, and destination of each asset.
 
 `SlideSequence.build/3` owns content selection and normalisation. `StoryPackage.build/3` owns cover/content/CTA assembly. Formats must consume this sequence rather than independently creating covers, text cards, or closing frames.
 
-The CTA slide metadata identifies and orders the frame. Video uses the participation-focused story
-card; image carousels use the compact carousel card:
-
-```text
-priv/static/images/rationalgrid-cta-story-participate.png
-priv/static/images/rationalgrid-cta-carousel.png
-```
-
-The story CTA explicitly asks viewers to “Challenge this idea”; video captions must reinforce that
-participation prompt by asking which point they would challenge or what would change their mind.
-Both approved CTA assets are rendered edge-to-edge at their native target dimensions. Never add
-another generated, server-rendered, or platform-specific CTA path.
+`StoryPackage.cta_slide/0` creates the participation sign-off for new packages. The browser canvas renders it at the asset’s dimensions. Older saved packages can still contain earlier sign-off artwork.
 
 ### 5. Render and persist browser artifacts
 
@@ -269,7 +240,7 @@ For video assets, call `CarouselVideo.render_artifacts/2` with those same select
 
 ## Renderer invalidation
 
-`ArtifactStore.renderer_version/0` is currently version 9. Bump it whenever canvas composition or a fixed visual asset changes. Stale artifacts are deliberately ignored. The renderer version and CTA source path are included in the browser fingerprint so changed media is saved again.
+`ArtifactStore.renderer_version/1` selects the version for the asset. Bump the affected version whenever its canvas composition or a fixed visual asset changes. The browser fingerprint includes the renderer version and CTA source path so it saves changed media again.
 
 ## Verification checklist
 
@@ -278,11 +249,9 @@ For each planned topic, verify:
 - `EditorialPlan.status == "planned"` and selected keys are grounded in `Workflow.candidates/1`.
 - `Automation.generate_batch_assets/2` returns a uniform status for the batch, every plan, and every asset.
 - A complete package contains exactly the three destination contracts: `long_form`, `x_post`, and `story_video`.
-- LinkedIn/Facebook long-form media is `cover → CTA`, with the substantive argument in platform copy.
-- X media is `cover → selected quote or short section → CTA`.
-- TikTok/Instagram/YouTube media is `cover → concise editorial frames → CTA` and is assembled as a short-form vertical video.
+- Media and copy pass the [channel package and editorial checks](docs/posting-guidance.md#adapt-the-package-to-each-channel).
 - Every required artifact index is current and present.
-- Every portrait CTA uses `rationalgrid-follow-up.png` exactly.
+- Each new package uses the `participation` sign-off from `StoryPackage`.
 - Every video is assembled only after all required PNGs exist.
 - Corresponding `PostDraft` rows contain platform-appropriate deterministic copy.
 
@@ -294,13 +263,13 @@ Keep the production workflow inside the application. Do not create Python, Playw
 
 Use this sequence:
 
-1. Call `Buffer.queue_snapshot/1` immediately before generation. Treat its per-channel vacancies as the hard upper bound and never delete or replace queued posts to make room.
+1. Call `Buffer.queue_snapshot/1` immediately before generation. Treat its per-channel vacancies as the upper bound for a queue fill.
 2. Create one persisted batch with `Automation.create_autopilot_batch/2` or `Automation.create_batch/1`, then call `Automation.generate_batch_assets/2` once.
 3. If some plans fail grounded selection, keep every successful plan. Create a small supplemental batch only for the remaining package count; do not restart the original batch or repeat successful LLM calls.
 4. For `:awaiting_artifacts` assets, open the returned Studio `render_path` with Tidewave `browser_eval`. Prefer one campaign page containing its three comma-separated asset IDs, wait for its uploads to finish, and verify readiness with `Campaigns.media_asset_slide_indexes/1` plus `ArtifactStore.ready?/2` before moving on.
 5. Render campaigns sequentially. Do not open multiple unattended browser workers or render many Studio pages concurrently. Video assembly can hold a navigation open after its PNG uploads have succeeded, so verify stored artifacts instead of treating a browser timeout as a failed render.
 6. Resume the same batch with `Automation.generate_batch_assets/2` only after its required artifacts are ready. Never substitute a newly generated asset or a raw source image for a pending artifact.
-7. Immediately before publishing, take another live queue snapshot, select exactly one canonical draft per destination, and re-check copy limits and asset contracts. Publish and schedule packages sequentially on successive days with channel-specific times.
+7. Immediately before publishing, take another live queue snapshot, select exactly one canonical draft per destination, and follow the [preflight and scheduling rules](docs/posting-guidance.md#review-and-schedule).
 8. Require a returned Buffer post ID and persisted `scheduled` status for every submission. Finish with a fresh `Buffer.queue_snapshot/1`; the run is complete only when the live scheduled counts match the intended counts for all six channels.
 
 For a complete package, schedule only these drafts:

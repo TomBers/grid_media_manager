@@ -23,17 +23,40 @@ defmodule GridMediaManager.Weekly.ValidationTest do
     assert "Video needs three complete beats of at most 22 words." in issues
   end
 
-  test "time windows require a meaningful sample and engagement, never just an outlier" do
+  test "identical video openings fail even when punctuation and later paragraphs differ" do
+    {:ok, copy} = GridMediaManager.WeeklyServicesStub.copy(nil, nil)
+    assert Validation.copy_issues(copy, "A philosophy brief") == []
+    repeated = %{copy | "youtube" => "A specific question and explanation?\n\nSomething else."}
+
+    assert "Give each video platform a different opening sentence." in Validation.copy_issues(
+             repeated,
+             "A philosophy brief"
+           )
+  end
+
+  test "a single engaged post cannot determine the posting window" do
     data = %{
       "x" => %{
-        time_bins: [
-          %{sample_size: 1, actions: 20, utc_start_hour: 9},
-          %{sample_size: 6, actions: 8, utc_start_hour: 21}
+        "time_bins" => [
+          %{"measured_posts" => 12, "engaged_posts" => 1, "actions" => 60, "utc_start_hour" => 9}
         ]
       }
     }
 
-    assert Evidence.windows(data)["x"] == ["22:00", "23:00"]
+    assert Evidence.windows(data)["x"] == Evidence.defaults()["x"]
+  end
+
+  test "time windows require a meaningful sample and engagement, never just an outlier" do
+    data = %{
+      "x" => %{
+        time_bins: [
+          %{measured_posts: 1, engaged_posts: 1, actions: 20, utc_start_hour: 9},
+          %{measured_posts: 6, engaged_posts: 2, actions: 8, utc_start_hour: 21}
+        ]
+      }
+    }
+
+    assert Evidence.windows(data)["x"] == ["22:00"]
     assert Evidence.windows(%{})["tiktok"] == Evidence.defaults()["tiktok"]
   end
 
@@ -47,11 +70,7 @@ defmodule GridMediaManager.Weekly.ValidationTest do
     slots =
       Schedule.slots("x", 10, [%{due_at: "2026-11-11T18:50:00Z"}], run, ~U[2026-11-10 12:00:00Z])
 
-    assert Enum.map(slots, & &1.scheduled_for) == [
-             ~U[2026-11-11 23:00:00Z],
-             ~U[2026-11-12 19:00:00Z],
-             ~U[2026-11-12 23:00:00Z]
-           ]
+    assert Enum.map(slots, & &1.scheduled_for) == [~U[2026-11-12 19:00:00Z]]
   end
 
   test "malformed model output produces blocking issues rather than crashing" do

@@ -63,12 +63,40 @@ defmodule GridMediaManager.Social.PerformanceTest do
 
     feedback = Performance.editorial_feedback(now: now)["x"]
     assert feedback.sample_size == 1
+    assert feedback.examples == []
+    assert feedback.weaker_examples == []
+    assert feedback.comparable_posts == 0
+    assert feedback.coverage.clicks == 1
+    assert feedback.coverage.saves == 0
+    post = %{post | metrics: [%{type: "impressions", value: 150} | post.metrics]}
+    assert {:ok, _} = Performance.ingest(%{snapshot | platforms: %{"x" => %{posts: [post]}}})
+    feedback = Performance.editorial_feedback(now: now)["x"]
     assert [example] = feedback.examples
+    assert example.actions_per_thousand == 26.67
     assert example.source_grid_id == campaign.slug
     assert example.platform == "x"
     assert example.post_age_hours == 195
     assert example.metric_age_hours == 0
-    assert feedback.weaker_examples == [example]
+    assert feedback.weaker_examples == []
+  end
+
+  test "watch evidence preserves duration and excludes posts without distribution" do
+    row = %{
+      id: 1,
+      exposure: 100,
+      watch_ratio: 0.25,
+      watch_seconds: 5,
+      duration_seconds: 20,
+      actions_per_thousand: 10
+    }
+
+    unmeasured = %{row | id: 2, exposure: 0, actions_per_thousand: nil}
+    weaker = %{row | id: 3, actions_per_thousand: 0}
+    feedback = Performance.summarise([row, unmeasured, weaker])
+    assert [%{id: 1, watch_seconds: 5, watch_ratio: 0.25}] = feedback.examples
+    assert [%{id: 3}] = feedback.weaker_examples
+    assert feedback.zero_exposure == 1
+    assert Enum.map(feedback.watch_examples, & &1.id) == [1, 3]
   end
 
   test "tracking retains query targets and fragments, stays stable and leaves external sources untouched" do
@@ -91,16 +119,16 @@ defmodule GridMediaManager.Social.PerformanceTest do
              "https://example.com/source"
   end
 
-  test "queue slots fill both markets daily, preserve occupied windows and respect lead time" do
+  test "queue slots skip occupied dates and never assign more than one post a day" do
     now = ~U[2026-10-13 09:00:00Z]
     queued = [%{due_at: "2026-10-14T08:30:00Z"}]
     slots = PostingSchedule.market_slots("x", 8, queued, now: now)
     assert hd(slots) == %{market: :us, scheduled_for: ~U[2026-10-13 13:00:00Z]}
-    assert Enum.at(slots, 1) == %{market: :us, scheduled_for: ~U[2026-10-14 13:00:00Z]}
+    assert Enum.at(slots, 1) == %{market: :uk, scheduled_for: ~U[2026-10-15 08:00:00Z]}
     assert Enum.any?(slots, &(Date.day_of_week(DateTime.to_date(&1.scheduled_for)) == 6))
 
     assert Enum.all?(Enum.frequencies_by(slots, &DateTime.to_date(&1.scheduled_for)), fn {_, n} ->
-             n <= 2
+             n == 1
            end)
 
     assert PostingSchedule.slots("x", 0, queued, now: now) == []
@@ -120,9 +148,15 @@ defmodule GridMediaManager.Social.PerformanceTest do
           {~D[2026-10-25], 9, 13},
           {~D[2026-11-01], 9, 14}
         ] do
-      [uk, us] = PostingSchedule.slots("x", 2, [], now: DateTime.new!(date, ~T[00:00:00]))
-      assert uk.hour == uk_hour
-      assert us.hour == us_hour
+      for {market, hour} <- [uk: uk_hour, us: us_hour] do
+        opts = [now: DateTime.new!(date, ~T[00:00:00])]
+
+        assert [%{scheduled_for: dt}] =
+                 PostingSchedule.assign_jobs("x", [%{market: market}], [], opts)
+
+        assert DateTime.to_date(dt) == date
+        assert dt.hour == hour
+      end
     end
   end
 
@@ -137,7 +171,11 @@ defmodule GridMediaManager.Social.PerformanceTest do
     queued = [%{due_at: "2026-10-14T08:00:00Z"}]
     opts = [now: ~U[2026-10-13 00:00:00Z], start_date: ~D[2026-10-14]]
     assigned = PostingSchedule.assign_jobs("x", jobs, queued, opts)
-    assert Enum.map(assigned, & &1.id) == [2, 1, 4, 3]
+    assert Enum.map(assigned, & &1.id) == [1, 2, 3, 4]
+
+    assert Enum.map(assigned, &DateTime.to_date(&1.scheduled_for)) ==
+             Enum.to_list(Date.range(~D[2026-10-15], ~D[2026-10-18]))
+
     first = hd(assigned)
     remaining = Enum.reject(jobs, &(&1.id == first.id))
 

@@ -64,6 +64,21 @@ defmodule GridMediaManager.WeeklyTest do
     end)
   end
 
+  test "an indexed grid skips generation even in a mixed run" do
+    Process.put(:weekly_vacancies, 2)
+    Process.put({:weekly_source, 1}, "an-existing-grid")
+    attrs = Weekly.default_attrs()
+    {:ok, r} = Weekly.create(%{attrs | end_date: Date.add(attrs.start_date, 1)})
+    tick(r.id)
+    tick(r.id)
+    [library, new] = tick(r.id).stories
+    assert library.review["source_slug"] == "an-existing-grid"
+    assert is_nil(library.exploration_id)
+    assert new.exploration_id
+    complete_grid(Weekly.get!(r.id))
+    assert tick(r.id).status == "planning"
+  end
+
   test "one active run makes repeated preparation idempotent" do
     first = run()
     assert {:ok, second} = Weekly.create(Weekly.default_attrs())

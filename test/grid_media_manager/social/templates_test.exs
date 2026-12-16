@@ -84,6 +84,43 @@ defmodule GridMediaManager.Social.TemplatesTest do
     end)
   end
 
+  test "answer links replace old nodes and preserve other query parameters and fragments" do
+    url =
+      Templates.node_url("https://rationalgrid.ai/g/example?node=old&view=grid#context", "2 b")
+
+    assert URI.parse(url).fragment == "context"
+    assert URI.decode_query(URI.parse(url).query) == %{"view" => "grid", "node" => "2 b"}
+  end
+
+  test "the three script beats survive in distinct standalone video captions" do
+    script = [
+      "Two maps disagree.",
+      "Finding a page settles little.",
+      "Which route would you trust?"
+    ]
+
+    video = %MediaAsset{
+      kind: "curated_carousel_video",
+      mime_type: "video/mp4",
+      node_id: "2",
+      metadata: %{
+        "editorial_hook" => "Can both maps be right?",
+        "slides" => GridMediaManager.Promotion.ShortVideo.script_slides(script)
+      }
+    }
+
+    openings =
+      for platform <- Platforms.video_ids() do
+        body = Templates.body(campaign(), video, platform, "visual")
+        for beat <- script, do: assert(body =~ beat)
+        assert body =~ "edit the grid"
+        assert body =~ "node=2"
+        hd(String.split(body, ~r/[.?]/))
+      end
+
+    assert length(Enum.uniq(openings)) == 3
+  end
+
   test "story video copy is adapted for each video platform" do
     campaign = campaign()
 
@@ -99,7 +136,7 @@ defmodule GridMediaManager.Social.TemplatesTest do
 
     refute instagram_copy == youtube_copy
     assert instagram_copy =~ "#"
-    assert instagram_copy =~ "Watch the reasoning unfold."
+    assert instagram_copy =~ "Question it or edit the grid"
     refute instagram_copy =~ "Swipe"
     assert youtube_copy =~ "rationalgrid.ai"
     assert youtube_copy =~ "Shorts description links are not clickable"
@@ -234,7 +271,7 @@ defmodule GridMediaManager.Social.TemplatesTest do
 
     assert body =~ "Comfort solves an immediate problem."
     assert body =~ "It can also make the cost of losing agency harder to notice."
-    assert body =~ "Learn more at RationalGrid.ai:"
+    assert body =~ "Question it or edit the grid at RationalGrid.ai"
     refute body =~ "Key node from"
     refute body =~ "The full grid shows"
   end
@@ -291,7 +328,7 @@ defmodule GridMediaManager.Social.TemplatesTest do
       assert body =~ "• First implication"
       assert body =~ "Read the source — https://rationalgrid.ai/g/source-grid"
       assert body =~ "• Prediction: Better comprehension · Confidence: High"
-      assert body =~ "Learn more at RationalGrid.ai:"
+      assert body =~ "Question it or edit the grid at RationalGrid.ai"
       assert body =~ "https://rationalgrid.ai/g/collective?node=node-1"
       refute body =~ "# A formatted answer"
       refute body =~ "**strong emphasis**"
@@ -351,7 +388,7 @@ defmodule GridMediaManager.Social.TemplatesTest do
     refute linkedin =~ "1. This question"
 
     assert linkedin =~
-             "\n\nRead the full argument and follow its connected questions.\nLearn more at RationalGrid.ai:"
+             "\n\nQuestion it or edit the grid at RationalGrid.ai"
 
     assert linkedin =~ "https://rationalgrid.ai/g/collective?node=node-1"
 

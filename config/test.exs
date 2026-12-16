@@ -1,5 +1,7 @@
 import Config
 
+config :grid_media_manager, :auto_refresh_results, false
+
 # Configure your database
 #
 # The MIX_TEST_PARTITION environment variable can be used

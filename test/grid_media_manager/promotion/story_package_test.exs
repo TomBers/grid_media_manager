@@ -24,7 +24,8 @@ defmodule GridMediaManager.Promotion.StoryPackageTest do
     assert card["kind"] == "quote"
     assert cta["kind"] == "cta"
     assert cta["label"] == "RationalGrid"
-    assert cta["title"] == "Challenge this idea."
-    assert cta["body"] =~ "Say what you think at rationalgrid.ai."
+    assert cta["design"] == "participation"
+    assert cta["title"] == "Question it. Edit the grid."
+    assert cta["body"] == "rationalgrid.ai"
   end
 end

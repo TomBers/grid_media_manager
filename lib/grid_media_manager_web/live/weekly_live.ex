@@ -107,7 +107,7 @@ defmodule GridMediaManagerWeb.WeeklyLive do
       if(r, do: Enum.count(r.deliveries, &(&1.status == "verified")), else: 0)
     )
     |> stream(:runs, Weekly.list(), reset: true)
-    |> stream(:stories, if(r, do: r.stories, else: []), reset: true)
+    |> stream(:stories, if(r, do: Weekly.review_stories(r.stories), else: []), reset: true)
     |> stream(:deliveries, if(r, do: r.deliveries, else: []), reset: true)
   end
 
@@ -138,7 +138,7 @@ defmodule GridMediaManagerWeb.WeeklyLive do
               Prepare the week. Keep the progress.
             </h1>
             <p class="mt-4 max-w-2xl leading-7 text-base-content/65">
-              One saved run connects the evidence, new grids, six platform versions, media and Buffer confirmations. Resume where it stopped.
+              One saved run connects the evidence, existing or new grids, six platform versions, media and Buffer confirmations. Resume where it stopped.
             </p>
           </div>
           <.link
@@ -155,7 +155,7 @@ defmodule GridMediaManagerWeb.WeeklyLive do
             <section class="rounded-3xl border border-indigo-500/20 bg-indigo-500/5 p-6 sm:p-8">
               <h2 class="text-xl font-semibold">Prepare this week’s posts</h2>
               <p class="mt-3 text-sm leading-6 text-base-content/65">
-                Checks live vacancies first. Creates up to ten distinct stories, enough to fill available slots across all six platforms, at up to two daily posts. Full queues require no new generation.
+                Checks live vacancies first and prepares enough stories to fill open dates across all six channels. Each channel gets one post per day.
               </p>
               <.form for={@form} id="weekly-run-form" phx-submit="prepare" class="mt-6 space-y-4">
                 <.input
@@ -237,14 +237,14 @@ defmodule GridMediaManagerWeb.WeeklyLive do
               <% end %>
             </p>
             <p :if={@run.status == "exploring"} class="mt-4 text-sm text-base-content/65">
-              Generating one grid at a time. Keep grids private until exploration finishes; background work continues if you leave this page.
+              Reusing selected grids and generating new ones one at a time. Keep new grids private until exploration finishes. Background work continues if you leave this page.
             </p>
             <p
               :if={@run.status == "publication"}
               id="weekly-publication-help"
               class="mt-4 text-sm text-base-content/65"
             >
-              Generation and media are finished. Publish the grids linked below in RationalGrid, then recheck access. The MCP server does not yet expose publication.
+              Review the linked passages and publish any remaining private grids in RationalGrid. The Studio rechecks public access before scheduling.
             </p>
             <p :if={@run.status == "rendering"} class="mt-4 text-sm text-base-content/65">
               Keep this browser open during canvas rendering. Saved frames are skipped when you return.
@@ -322,6 +322,15 @@ defmodule GridMediaManagerWeb.WeeklyLive do
                   Inspect exploration
                 </.link>
                 <a
+                  :if={s.review["destination_url"]}
+                  id={"weekly-destination-#{s.id}"}
+                  href={s.review["destination_url"]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Review linked passage <.icon name="hero-arrow-up-right" class="size-4" />
+                </a>
+                <a
                   :if={s.exploration && get_in(s.exploration.result, ["grid", "url"])}
                   href={get_in(s.exploration.result, ["grid", "url"])}
                   target="_blank"
@@ -344,11 +353,18 @@ defmodule GridMediaManagerWeb.WeeklyLive do
                 class="mt-5 border-t border-base-content/10 pt-4"
               >
                 <summary class="cursor-pointer text-sm font-semibold">
-                  Generated captions · edit the finished copy in the package
+                  {if map_size(s.captions) > 0,
+                    do: "Review saved captions and links",
+                    else: "Generated captions"}
                 </summary>
                 <div :for={platform <- ~w(x linkedin facebook instagram tiktok youtube)} class="mt-4">
                   <h4 class="text-xs font-bold uppercase tracking-wider">{platform}</h4>
-                  <p class="mt-2 whitespace-pre-wrap text-sm leading-6">{s.copy[platform]}</p>
+                  <p
+                    id={"weekly-caption-#{s.id}-#{platform}"}
+                    class="mt-2 whitespace-pre-wrap text-sm leading-6 wrap-anywhere"
+                  >
+                    {s.captions[platform] || s.copy[platform]}
+                  </p>
                 </div>
               </details>
             </article>

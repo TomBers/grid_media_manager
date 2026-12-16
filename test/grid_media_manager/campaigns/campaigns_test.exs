@@ -106,7 +106,7 @@ defmodule GridMediaManager.CampaignsTest do
     assert long_form.kind == "long_form_post"
     assert long_form.text =~ "First claim"
     assert Enum.map(long_form.metadata["slides"], & &1["kind"]) == ["cover", "cta"]
-    assert List.last(long_form.metadata["slides"])["title"] == "Challenge this idea."
+    assert List.last(long_form.metadata["slides"])["title"] == "Question it. Edit the grid."
 
     assert Campaigns.list_post_drafts(campaign, media_asset_id: long_form.id)
            |> Enum.map(& &1.platform)
@@ -133,7 +133,7 @@ defmodule GridMediaManager.CampaignsTest do
     assert asset.text =~ "First claim: confidence should follow evidence."
     assert asset.text =~ highlight.title
     assert asset.metadata["slide_count"] == 3
-    assert List.last(asset.metadata["slides"])["body"] =~ "Say what you think at rationalgrid.ai."
+    assert List.last(asset.metadata["slides"])["body"] == "rationalgrid.ai"
 
     assert Enum.map(asset.metadata["sources"], & &1["type"]) == [
              "question",
@@ -152,7 +152,7 @@ defmodule GridMediaManager.CampaignsTest do
     refute Enum.any?(drafts, &String.contains?(&1.body, "> Good reasoning"))
   end
 
-  test "builds one ordered carousel sequence for image and video outputs" do
+  test "builds an image carousel and a short video from the same selection" do
     campaign = import_campaign("story-sequence")
     candidates = Workflow.candidates(campaign) |> Enum.take(2)
 
@@ -163,15 +163,25 @@ defmodule GridMediaManager.CampaignsTest do
     assert [carousel, video] = Enum.sort_by(result.assets, & &1.mime_type)
     assert carousel.mime_type == "image/png"
     assert video.mime_type == "video/mp4"
-    assert carousel.metadata["slides"] == video.metadata["slides"]
+    assert carousel.style == "deep_ocean"
+    assert video.style == "editorial_dark"
     assert List.first(carousel.metadata["slides"])["kind"] == "cover"
     assert List.last(carousel.metadata["slides"])["kind"] == "cta"
 
-    assert List.last(carousel.metadata["slides"])["body"] =~
-             "Say what you think at rationalgrid.ai."
+    assert List.last(carousel.metadata["slides"]) == List.last(video.metadata["slides"])
+
+    assert List.last(video.metadata["slides"]) == %{
+             "kind" => "cta",
+             "design" => "participation",
+             "label" => "RationalGrid",
+             "title" => "Question it. Edit the grid.",
+             "body" => "rationalgrid.ai"
+           }
+
+    assert video.metadata["slide_count"] in 3..6
 
     assert video.metadata["selected_slide_indexes"] ==
-             carousel.metadata["selected_slide_indexes"]
+             Enum.to_list(1..video.metadata["slide_count"])
 
     assert video.metadata["frame_durations"] ==
              CarouselVideo.slide_durations(video.metadata["slides"])
@@ -198,6 +208,26 @@ defmodule GridMediaManager.CampaignsTest do
     assert List.first(video.metadata["slides"])["kind"] == "cover"
     assert List.last(video.metadata["slides"])["kind"] == "cta"
     refute Enum.any?(Campaigns.list_media_assets(campaign), &(&1.kind == "curated_carousel"))
+
+    previous_version = ArtifactStore.renderer_version()
+
+    legacy_metadata =
+      video.metadata
+      |> Map.delete("video_design")
+      |> Map.update!("slides", &Enum.map(&1, fn slide -> Map.delete(slide, "design") end))
+
+    legacy_video = %{video | metadata: legacy_metadata}
+    assert {:ok, old_frame} = ArtifactStore.put_png(legacy_video, 1, @png, previous_version)
+
+    stale_video = %{video | metadata: Map.put(video.metadata, "artifacts", %{"1" => old_frame})}
+    refute ArtifactStore.ready?(stale_video, [1])
+    assert ArtifactStore.uploaded_artifact(stale_video, 1) == old_frame
+
+    assert {:error, :stale_renderer} =
+             Campaigns.store_client_artifact(video, 1, @png, previous_version)
+
+    assert {:ok, video} = Campaigns.store_client_artifact(video, 1, @png)
+    assert ArtifactStore.ready?(video, [1])
   end
 
   test "stores selected browser artifacts and rejects unselected frames" do
@@ -213,7 +243,7 @@ defmodule GridMediaManager.CampaignsTest do
     assert {:ok, asset} = Campaigns.store_client_artifact(asset, 2, @png)
 
     assert ArtifactStore.artifact(asset, 2)["renderer_version"] ==
-             ArtifactStore.renderer_version()
+             ArtifactStore.renderer_version(asset)
 
     stale_metadata = put_in(asset.metadata, ["artifacts", "2", "renderer_version"], 1)
     refute ArtifactStore.ready?(%{asset | metadata: stale_metadata}, [2])

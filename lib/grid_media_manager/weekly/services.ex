@@ -1,9 +1,21 @@
 defmodule GridMediaManager.Weekly.Services do
   @moduledoc false
+  import Ecto.Query
+  alias GridMediaManager.Campaigns.Campaign
   alias GridMediaManager.{Automation, Campaigns, Repo}
   alias GridMediaManager.Automation.EditorialPlan
-  alias GridMediaManager.RationalGrid.{MCP, Explorations, Accounts}
-  alias GridMediaManager.Social.{Buffer, Performance, Platforms, Tracking}
+
+  alias GridMediaManager.RationalGrid.{
+    MCP,
+    Explorations,
+    Accounts,
+    GridIndex,
+    ImportAdapter,
+    Client,
+    Slug
+  }
+
+  alias GridMediaManager.Social.{Buffer, Performance, Platforms, Templates, Tracking}
   alias GridMediaManager.Weekly.{Editor, Evidence, Validation, SourceSelector}
   alias GridMediaManager.Studio.VisualDirection
 
@@ -35,23 +47,65 @@ defmodule GridMediaManager.Weekly.Services do
 
   def queue(platforms \\ Platforms.ids()), do: Buffer.queue_snapshot(platforms)
 
-  def proposals(run),
-    do:
-      Editor.proposals(
-        run.story_count,
-        run.theme,
-        run.evidence,
-        Enum.map(Explorations.list(), & &1.question)
-      )
+  def library(theme, grids \\ GridIndex.list()) do
+    imported = Repo.all(from c in Campaign, select: c.slug) |> MapSet.new()
+
+    available =
+      grids
+      |> Enum.reject(&(MapSet.member?(imported, &1.slug) or &1.node_count in [0, 1]))
+
+    Automation.discovery_sources(theme, available)
+    |> Enum.map(&Map.take(&1, [:slug, :title, :tags, :node_count]))
+  end
+
+  def proposals(run) do
+    sources =
+      case Client.fetch_grid_index() do
+        {:ok, [_ | _] = grids} -> library(run.theme, grids)
+        _ -> library(run.theme)
+      end
+
+    previous = Enum.map(Explorations.list(), & &1.question)
+
+    with {:ok, %{"stories" => stories} = result} <-
+           Editor.proposals(run.story_count, run.theme, run.evidence, previous, sources) do
+      slugs = for s <- stories, s["source_slug"] != "", do: s["source_slug"]
+      allowed = MapSet.new(sources, & &1.slug)
+
+      if Enum.uniq(slugs) == slugs and Enum.all?(slugs, &MapSet.member?(allowed, &1)),
+        do: {:ok, result},
+        else: {:error, :invalid_source_selection}
+    end
+  end
 
   def plan(run, story) do
-    with {:ok, campaign} <- Explorations.create_campaign(story.exploration_id) do
+    with {:ok, campaign} <- source_campaign(story) do
       Automation.plan_campaign(run.batch_id, campaign.id, story.position,
+        topic: story.question,
         selector: SourceSelector,
         cover_search: false
       )
     end
   end
+
+  defp source_campaign(%{review: %{"source_slug" => slug}} = story) do
+    # A saved proposal is never permission to read a private library grid.
+    with {:ok, true} <- public?(story),
+         {:ok, %{"grid" => %{"id" => ^slug, "visibility" => "public", "url" => url}} = read} <-
+           MCP.read_all(slug),
+         true <- Client.trusted_url?(url),
+         {:ok, ^slug} <- Slug.normalize(url),
+         [_ | _] <- Validation.destination_ids(read["nodes"]) do
+      case Campaigns.get_campaign_by_slug(slug) do
+        nil -> Campaigns.import_payload(ImportAdapter.payload(read), slug)
+        campaign -> {:ok, campaign}
+      end
+    else
+      _ -> {:error, :library_source_unavailable}
+    end
+  end
+
+  defp source_campaign(story), do: Explorations.create_campaign(story.exploration_id)
 
   def copy(run, story) do
     plan = Automation.get_plan(story.plan_id)
@@ -67,7 +121,13 @@ defmodule GridMediaManager.Weekly.Services do
     c = Campaigns.get_campaign!(plan.campaign_id)
     copy = story.copy
 
-    with [] <- Validation.copy_issues(copy, run.theme) do
+    ids = Validation.destination_ids(get_in(c.raw_payload, ["graph", "nodes"]) || [])
+    # A saved pre-upgrade draft can resume with its first available answer.
+    node = Map.get(copy, "destination_node_id", List.first(ids, ""))
+
+    with :ok <- check_destination(c),
+         [] <- Validation.copy_issues(copy, run.theme),
+         true <- node in ids or (ids == [] and node == "") do
       cover = get_in(plan.selection_details, ["cover"])
 
       cover =
@@ -79,7 +139,8 @@ defmodule GridMediaManager.Weekly.Services do
         Map.merge(plan.selection_details, %{
           "video_script" => copy["video_script"],
           "cover" => cover,
-          "weekly_copy_version" => 1
+          "weekly_copy_version" => 2,
+          "destination_node_id" => node
         })
 
       {:ok, plan} =
@@ -92,7 +153,7 @@ defmodule GridMediaManager.Weekly.Services do
       if result.errors != [] do
         {:error, :package_generation_failed}
       else
-        with {:ok, details} <- apply_assets(c, result.assets, copy),
+        with {:ok, details} <- apply_assets(c, result.assets, copy, node),
              {:ok, _} <-
                Automation.remember_plan_assets(
                  plan.id,
@@ -102,11 +163,23 @@ defmodule GridMediaManager.Weekly.Services do
         end
       end
     else
+      {:error, _} = error -> error
+      false -> {:error, {:copy_issues, ["Select an available answer in this grid."]}}
       issues when is_list(issues) -> {:error, {:copy_issues, issues}}
     end
   end
 
-  defp apply_assets(c, assets, copy) do
+  defp check_destination(campaign) do
+    with true <- Client.trusted_url?(campaign.grid_url),
+         {:ok, slug} when slug == campaign.slug <- Slug.normalize(campaign.grid_url) do
+      :ok
+    else
+      _ -> {:error, :invalid_grid_url}
+    end
+  end
+
+  defp apply_assets(c, assets, copy, node) do
+    destination_url = Templates.node_url(c.grid_url, node)
     x = Enum.find(assets, &(&1.kind == "curated_carousel"))
     index = Enum.find_index(x.metadata["slides"], &(&1["kind"] not in ["cover", "cta"]))
 
@@ -134,17 +207,20 @@ defmodule GridMediaManager.Weekly.Services do
             [1, length(a.metadata["slides"])]
 
           "curated_carousel" ->
-            a.metadata["slides"]
-            |> Enum.with_index(1)
-            |> Enum.reject(fn {s, _} -> s["kind"] == "cover" end)
-            |> Enum.map(&elem(&1, 1))
+            [1, index + 1, length(a.metadata["slides"])]
 
           _ ->
             Campaigns.media_asset_slide_indexes(a)
         end
 
       a
-      |> Ecto.Changeset.change(metadata: Map.put(a.metadata, "selected_slide_indexes", indexes))
+      |> Ecto.Changeset.change(
+        metadata:
+          Map.merge(a.metadata, %{
+            "selected_slide_indexes" => indexes,
+            "caption_link" => destination_url
+          })
+      )
       |> Repo.update!()
     end)
 
@@ -154,14 +230,8 @@ defmodule GridMediaManager.Weekly.Services do
       for platform <- Platforms.ids() do
         asset = destination(assets, platform)
         draft = Enum.find(drafts, &(&1.platform == platform and &1.media_asset_id == asset.id))
-        url = Tracking.url(c.grid_url, platform, c.id, "asset-#{asset.id}-#{draft.angle}")
-
-        suffix =
-          if platform == "x",
-            do: "\n\n#{url}",
-            else: "\n\nExplore the connected argument at RationalGrid.ai:\n#{url}"
-
-        {draft, String.trim(copy[platform]) <> suffix}
+        url = Tracking.url(destination_url, platform, c.id, "asset-#{asset.id}-#{draft.angle}")
+        {draft, String.trim(copy[platform]) <> "\n\n" <> Templates.invitation(platform, url)}
       end
 
     if Enum.all?(changes, fn {d, body} -> Platforms.within_limit?(body, d.platform) end) do
@@ -171,6 +241,7 @@ defmodule GridMediaManager.Weekly.Services do
         end)
 
         %{
+          destination_url: destination_url,
           asset_ids: Enum.map(assets, & &1.id),
           draft_ids: Enum.map(changes, fn {d, _} -> d.id end)
         }
@@ -234,10 +305,14 @@ defmodule GridMediaManager.Weekly.Services do
     end)
   end
 
+  def public?(%{review: %{"source_slug" => slug}}), do: public_grid?(slug)
+
   def public?(story) do
     e = Explorations.get!(story.exploration_id)
-    grid_id = e.result["grid"]["id"]
+    public_grid?(e.result["grid"]["id"])
+  end
 
+  defp public_grid?(grid_id) do
     case MCP.read_public_grid(grid_id) do
       {:ok, %{"grid" => %{"id" => ^grid_id, "visibility" => "public"}}} ->
         {:ok, true}
