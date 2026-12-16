@@ -52,6 +52,16 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () 
 
 const Hooks = {...colocatedHooks, CanvasSlideRenderer, CopyArticleHTML}
 
+Hooks.FilmComparison = {
+  mounted() {
+    this.el.addEventListener("play", ({target}) => {
+      this.el.querySelectorAll("video").forEach(player => {
+        if (player !== target) player.pause()
+      })
+    }, true)
+  }
+}
+
 Hooks.CopyToClipboard = {
   mounted() {
     this.originalText = this.el.textContent

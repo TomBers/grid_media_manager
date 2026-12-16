@@ -39,6 +39,13 @@ defmodule GridMediaManagerWeb.MediaLibraryLive do
                 <p class="mt-4 max-w-2xl text-sm leading-6 text-base-content/60 sm:text-base">
                   Review the exact canvas frames saved for every generated asset, including frames produced by older renderer versions.
                 </p>
+                <.link
+                  id="review-borges-films"
+                  navigate={~p"/experiments/borges"}
+                  class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-300"
+                >
+                  <.icon name="hero-film" class="size-4" /> Compare the Borges short films
+                </.link>
               </div>
 
               <dl id="media-library-summary" class="grid grid-cols-3 gap-2 text-center">

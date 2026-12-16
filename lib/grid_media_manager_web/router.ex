@@ -19,6 +19,11 @@ defmodule GridMediaManagerWeb.Router do
     plug :put_secure_browser_headers
   end
 
+  scope "/experiments/borges", GridMediaManagerWeb do
+    pipe_through GridMediaManagerWeb.Plugs.RequireStudioAccess
+    get "/media/:file", FilmController, :media
+  end
+
   scope "/", GridMediaManagerWeb do
     pipe_through :browser
 
@@ -35,6 +40,7 @@ defmodule GridMediaManagerWeb.Router do
     live "/automation/:id", AutonomousPlannerLive, :show
     live "/automation/:id/render", BatchRenderLive, :show
     live "/media-library", MediaLibraryLive, :index
+    live "/experiments/borges", FilmLabLive, :index
     live "/results", PerformanceLive, :index
     live "/articles", ArticleStudioLive, :new
     live "/articles/:id", ArticleStudioLive, :show
